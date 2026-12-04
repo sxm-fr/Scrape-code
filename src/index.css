@@ -85,3 +85,85 @@
 ::-webkit-scrollbar-thumb:hover {
   background: #3f3f46;
 }
+
+/* Prompt bar edge glow effect on page load / refresh */
+@keyframes edgeGlowSpin {
+  0% {
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+  100% {
+    transform: translate(-50%, -50%) rotate(540deg);
+  }
+}
+
+@keyframes edgeGlowBloom {
+  0% {
+    opacity: 0;
+    transform: scale(0.985);
+  }
+  12% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  55% {
+    opacity: 0.92;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+
+@keyframes edgeBorderFlash {
+  0% {
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  70% {
+    opacity: 0.75;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.edge-glow-sweep {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 200%;
+  aspect-ratio: 1 / 1;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    rgba(56, 189, 248, 0.95) 45deg,
+    rgba(244, 244, 245, 0.95) 80deg,
+    rgba(168, 85, 247, 0.9) 125deg,
+    transparent 185deg,
+    rgba(56, 189, 248, 0.55) 260deg,
+    transparent 330deg
+  );
+  animation: edgeGlowSpin 3.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  pointer-events: none;
+}
+
+.edge-glow-halo {
+  animation: edgeGlowBloom 3.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.edge-glow-border {
+  animation: edgeBorderFlash 3.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .edge-glow-sweep {
+    animation: none;
+    transform: translate(-50%, -50%) rotate(45deg);
+  }
+  .edge-glow-halo,
+  .edge-glow-border {
+    animation-duration: 1.8s;
+  }
+}

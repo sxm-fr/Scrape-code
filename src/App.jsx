@@ -1,13 +1,14 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
+import { ChevronDown } from 'lucide-react';
 import Crosshair from './components/reactbits/Crosshair';
-import Header from './components/Header';
+import PhotonKnotBackground from './components/PhotonKnotBackground';
 import PromptBar from './components/PromptBar';
 import PromptFeed from './components/PromptFeed';
 import FeaturesGrid from './components/FeaturesGrid';
 
 export default function App() {
-  // Crosshair customization state
-  const [crosshairConfig, setCrosshairConfig] = useState({
+  // Crosshair configuration
+  const crosshairConfig = {
     color: '#ffffff',
     thickness: 1,
     opacity: 0.75,
@@ -18,10 +19,7 @@ export default function App() {
     showCoordinates: true,
     targetEffect: 'lock',
     clickPulse: true,
-  });
-
-  // Telemetry for cursor position
-  const [telemetry, setTelemetry] = useState({ x: 0, y: 0 });
+  };
 
   // Prompt feed messages
   const [messages, setMessages] = useState([
@@ -61,19 +59,6 @@ export default function App() {
 
   const [isLoading, setIsLoading] = useState(false);
 
-  // Global mousemove tracker for telemetry display
-  useEffect(() => {
-    const handlePointerMove = (e) => {
-      setTelemetry({
-        x: Math.round(e.clientX),
-        y: Math.round(e.clientY),
-      });
-    };
-
-    window.addEventListener('pointermove', handlePointerMove, { passive: true });
-    return () => window.removeEventListener('pointermove', handlePointerMove);
-  }, []);
-
   // Handle prompt submit
   const handlePromptSubmit = (payload) => {
     const newMsgId = `query-${Date.now()}`;
@@ -86,6 +71,7 @@ export default function App() {
 
     setMessages((prev) => [newMsg, ...prev]);
     setIsLoading(true);
+    document.getElementById('session-feed')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
     // Simulate realistic AI streaming response
     setTimeout(() => {
@@ -139,52 +125,52 @@ Analysis & Output:
         clickPulse={crosshairConfig.clickPulse}
       />
 
-      {/* Subtle Ambient Background Grids */}
+      {/* Subtle Ambient Background Grid & Photon Knot Effect */}
       <div className="fixed inset-0 pointer-events-none z-0">
-        <div className="absolute inset-0 bg-grid-pattern opacity-30" />
-        <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[350px] bg-blue-500/[0.03] blur-[120px] rounded-full pointer-events-none" />
-        <div className="absolute top-3/4 left-1/3 w-[500px] h-[300px] bg-purple-500/[0.02] blur-[140px] rounded-full pointer-events-none" />
+        <div className="absolute inset-0 bg-grid-pattern opacity-20" />
       </div>
-
-      {/* Navigation Header */}
-      <Header
-        crosshairConfig={crosshairConfig}
-        setCrosshairConfig={setCrosshairConfig}
-        telemetry={telemetry}
+      <PhotonKnotBackground
+        colorA="#38bdf8"
+        colorB="#a855f7"
+        accentColor="#e0f2fe"
+        opacity={0.75}
       />
 
       {/* Main Content Area */}
-      <main className="relative z-10 flex-1 flex flex-col items-center justify-center pt-28 pb-20 px-4 sm:px-6 lg:px-8 max-w-5xl mx-auto w-full">
-        
-        {/* Hero Section */}
-        <div className="text-center space-y-4 mb-8">
-          {/* Badge */}
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-zinc-900/90 border border-zinc-800 text-xs font-mono text-zinc-300 shadow-sm" data-crosshair-target>
-            <span className="flex h-1.5 w-1.5 rounded-full bg-emerald-400"></span>
-            <span>REACT BITS COMPONENT READY</span>
-            <span className="text-zinc-600">•</span>
-            <span className="text-zinc-400">MINIMAL DARK THEME</span>
+      <main className="relative z-10 flex-1 w-full">
+        {/* First Viewport: Vertically Centered Prompt Bar */}
+        <section className="relative min-h-screen flex flex-col items-center justify-center px-4 sm:px-6 lg:px-8 max-w-5xl mx-auto w-full py-12">
+          {/* Hero Section */}
+          <div className="text-center mb-7">
+            {/* Heading */}
+            <h1 className="text-3xl sm:text-5xl font-bold tracking-tight text-white font-sans">
+              Minimal Dark <span className="text-transparent bg-clip-text bg-gradient-to-r from-zinc-100 via-zinc-400 to-zinc-600">Prompt Terminal</span>
+            </h1>
           </div>
 
-          {/* Heading */}
-          <h1 className="text-3xl sm:text-5xl font-bold tracking-tight text-white font-sans">
-            Minimal Dark <span className="text-transparent bg-clip-text bg-gradient-to-r from-zinc-100 via-zinc-400 to-zinc-600">Prompt Terminal</span>
-          </h1>
+          {/* Central Prompt Entering Bar */}
+          <PromptBar onSubmit={handlePromptSubmit} isLoading={isLoading} />
 
-          {/* Subtitle */}
-          <p className="max-w-xl mx-auto text-sm sm:text-base text-zinc-400 font-sans leading-relaxed">
-            Powered by React Bits global crosshair cursor animation. Move your mouse or click anywhere to experience precision tracking, element snap locks, and real-time coordinates.
-          </p>
-        </div>
+          {/* Subtle scroll indicator to session feed & features below */}
+          <button
+            type="button"
+            onClick={() => document.getElementById('session-feed')?.scrollIntoView({ behavior: 'smooth' })}
+            className="mt-10 flex items-center gap-1.5 text-[11px] font-mono text-zinc-500 hover:text-zinc-300 transition-colors"
+            data-crosshair-target
+          >
+            <span>SESSION OUTPUT & ARCHITECTURE</span>
+            <ChevronDown className="w-3.5 h-3.5 animate-bounce" />
+          </button>
+        </section>
 
-        {/* Central Prompt Entering Bar */}
-        <PromptBar onSubmit={handlePromptSubmit} isLoading={isLoading} />
-
-        {/* Session Output Feed */}
-        <PromptFeed messages={messages} />
-
-        {/* Feature Highlights Grid */}
-        <FeaturesGrid />
+        {/* Below the Fold: Session Output Feed & Feature Highlights */}
+        <section
+          id="session-feed"
+          className="px-4 sm:px-6 lg:px-8 pb-20 max-w-5xl mx-auto w-full scroll-mt-8"
+        >
+          <PromptFeed messages={messages} />
+          <FeaturesGrid />
+        </section>
       </main>
 
       {/* Footer */}

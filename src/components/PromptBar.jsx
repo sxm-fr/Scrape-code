@@ -86,8 +86,26 @@ export default function PromptBar({ onSubmit, isLoading }) {
 
   return (
     <div className="w-full max-w-4xl mx-auto">
-      {/* Main Container */}
-      <div className="relative rounded-2xl bg-[#121217]/95 border border-zinc-800/90 shadow-2xl transition-all duration-300 focus-within:border-zinc-600 focus-within:shadow-[0_0_35px_rgba(255,255,255,0.06)] corner-brackets">
+      {/* Outer Glow Wrapper (animates on page load / refresh) */}
+      <div className="relative rounded-2xl">
+        {/* Ambient blurred edge bloom */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -inset-[2px] rounded-2xl overflow-hidden blur-md edge-glow-halo"
+        >
+          <div className="edge-glow-sweep" />
+        </div>
+
+        {/* Crisp 1.5px illuminated edge border ring */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -inset-[1.5px] rounded-2xl overflow-hidden edge-glow-border"
+        >
+          <div className="edge-glow-sweep" />
+        </div>
+
+        {/* Main Container */}
+        <div className="relative rounded-2xl bg-[#121217]/95 backdrop-blur-xl border border-zinc-800/90 shadow-2xl transition-all duration-300 focus-within:border-zinc-600 focus-within:shadow-[0_0_35px_rgba(255,255,255,0.06)] corner-brackets">
         
         {/* Top Controls Bar */}
         <div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-3 pb-2 border-b border-zinc-800/50">
@@ -285,6 +303,7 @@ export default function PromptBar({ onSubmit, isLoading }) {
               )}
             </button>
           </div>
+        </div>
         </div>
       </div>
 
