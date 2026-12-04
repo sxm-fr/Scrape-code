@@ -3,9 +3,9 @@ import { Shield, Target, Cpu, Terminal, Eye, Layers } from 'lucide-react';
 const HIGHLIGHTS = [
   {
     icon: Target,
-    title: 'Precision Targeting',
-    description: 'Hardware-accelerated 2D canvas crosshair with dynamic element snapping and bounding-box lock brackets.',
-    tag: 'REACT BITS'
+    title: '3D Photon Backdrop',
+    description: 'Luminous 3D ribbon knot backdrop with pointer parallax and click-triggered twist pulses.',
+    tag: 'CANVAS 3D'
   },
   {
     icon: Terminal,
@@ -37,7 +37,6 @@ export default function FeaturesGrid({ onSelectPreset }) {
             <div
               key={index}
               className="group relative p-5 rounded-xl bg-zinc-900/40 hover:bg-zinc-900/80 border border-zinc-800/80 hover:border-zinc-700 transition-all duration-200 corner-brackets"
-              data-crosshair-target
             >
               <div className="flex items-center justify-between mb-3">
                 <div className="w-8 h-8 rounded-lg bg-zinc-800/80 flex items-center justify-center text-zinc-200 group-hover:text-white group-hover:scale-105 transition-all">

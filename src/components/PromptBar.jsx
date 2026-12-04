@@ -116,7 +116,6 @@ export default function PromptBar({ onSubmit, isLoading }) {
               type="button"
               onClick={() => setModelDropdownOpen(!modelDropdownOpen)}
               className="flex items-center gap-2 px-2.5 py-1 rounded-lg bg-zinc-900/90 hover:bg-zinc-800 text-zinc-200 text-xs font-mono border border-zinc-700/60 transition-colors"
-              data-crosshair-target
             >
               <selectedModel.icon className="w-3.5 h-3.5 text-zinc-300" />
               <span>{selectedModel.name}</span>
@@ -147,7 +146,6 @@ export default function PromptBar({ onSubmit, isLoading }) {
                           ? 'bg-zinc-800 text-white'
                           : 'text-zinc-300 hover:bg-zinc-800/60 hover:text-white'
                       }`}
-                      data-crosshair-target
                     >
                       <div className="flex items-center gap-2">
                         <Icon className="w-3.5 h-3.5 text-zinc-400" />
@@ -173,7 +171,6 @@ export default function PromptBar({ onSubmit, isLoading }) {
                   ? 'bg-sky-500/10 text-sky-400 border border-sky-500/30'
                   : 'bg-zinc-900/60 text-zinc-500 border border-zinc-800 hover:text-zinc-300'
               }`}
-              data-crosshair-target
               title="Toggle Live Web Retrieval"
             >
               <Globe className="w-3.5 h-3.5" />
@@ -188,7 +185,6 @@ export default function PromptBar({ onSubmit, isLoading }) {
                   ? 'bg-purple-500/10 text-purple-400 border border-purple-500/30'
                   : 'bg-zinc-900/60 text-zinc-500 border border-zinc-800 hover:text-zinc-300'
               }`}
-              data-crosshair-target
               title="Toggle Deep Thought / Chain of Thought"
             >
               <Cpu className="w-3.5 h-3.5" />
@@ -228,7 +224,6 @@ export default function PromptBar({ onSubmit, isLoading }) {
             placeholder="Ask anything, enter scraping instructions, URL to analyze, or type '/' for commands..."
             rows={1}
             className="w-full bg-transparent text-zinc-100 placeholder-zinc-500 font-sans text-sm md:text-base resize-none focus:outline-none focus:ring-0 leading-relaxed min-h-[48px]"
-            data-crosshair-target
           />
         </div>
 
@@ -249,7 +244,6 @@ export default function PromptBar({ onSubmit, isLoading }) {
               onClick={() => fileInputRef.current?.click()}
               className="p-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-zinc-200 border border-zinc-800 transition-colors"
               title="Attach files or datasets"
-              data-crosshair-target
             >
               <Paperclip className="w-4 h-4" />
             </button>
@@ -262,7 +256,6 @@ export default function PromptBar({ onSubmit, isLoading }) {
               }}
               className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-zinc-200 border border-zinc-800 text-xs font-mono transition-colors"
               title="Slash command shortcuts"
-              data-crosshair-target
             >
               <Command className="w-3 h-3" />
               <span>/</span>
@@ -293,7 +286,6 @@ export default function PromptBar({ onSubmit, isLoading }) {
                   ? 'bg-zinc-100 hover:bg-white text-zinc-950 shadow-lg shadow-white/10 active:scale-95'
                   : 'bg-zinc-800/60 text-zinc-600 cursor-not-allowed border border-zinc-800'
               }`}
-              data-crosshair-target
               title="Send Prompt"
             >
               {isLoading ? (
@@ -320,7 +312,6 @@ export default function PromptBar({ onSubmit, isLoading }) {
               textareaRef.current?.focus();
             }}
             className="group flex items-center gap-1.5 px-3 py-1 rounded-full bg-zinc-900/80 hover:bg-zinc-800/90 text-zinc-400 hover:text-zinc-200 border border-zinc-800 hover:border-zinc-700 text-xs font-mono transition-all duration-150"
-            data-crosshair-target
           >
             <span className="text-zinc-300 font-medium">{preset.prefix}</span>
             <span className="text-zinc-500 group-hover:text-zinc-400 text-[11px]">

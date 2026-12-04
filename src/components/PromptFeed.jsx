@@ -41,7 +41,6 @@ export default function PromptFeed({ messages }) {
           <div
             key={item.id}
             className="rounded-xl bg-[#101014] border border-zinc-800/80 p-5 shadow-lg space-y-4 font-mono text-sm corner-brackets"
-            data-crosshair-target
           >
             {/* Header info */}
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800/60 pb-3">
@@ -70,7 +69,6 @@ export default function PromptFeed({ messages }) {
                 <button
                   onClick={() => copyToClipboard(item.response || item.prompt, item.id)}
                   className="flex items-center gap-1 hover:text-zinc-300 transition-colors"
-                  data-crosshair-target
                   title="Copy payload"
                 >
                   {copiedId === item.id ? (

@@ -1,25 +1,11 @@
 import { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
-import Crosshair from './components/reactbits/Crosshair';
 import PhotonKnotBackground from './components/PhotonKnotBackground';
 import PromptBar from './components/PromptBar';
 import PromptFeed from './components/PromptFeed';
 import FeaturesGrid from './components/FeaturesGrid';
 
 export default function App() {
-  // Crosshair configuration
-  const crosshairConfig = {
-    color: '#ffffff',
-    thickness: 1,
-    opacity: 0.75,
-    lineStyle: 'solid',
-    gap: 8,
-    fade: 0.2,
-    smoothing: 0.2,
-    showCoordinates: true,
-    targetEffect: 'lock',
-    clickPulse: true,
-  };
 
   // Prompt feed messages
   const [messages, setMessages] = useState([
@@ -91,8 +77,7 @@ Analysis & Output:
   "query": "${payload.prompt.replace(/"/g, '\\"')}",
   "confidence": 0.984,
   "extractedEntities": [
-    {"type": "instruction", "value": "Data Pipeline Setup"},
-    {"type": "telemetry", "active_crosshair": true}
+    {"type": "instruction", "value": "Data Pipeline Setup"}
   ],
   "recommendation": "Execute headless browser worker with concurrent proxy rotation."
 }`;
@@ -110,21 +95,6 @@ Analysis & Output:
 
   return (
     <div className="relative min-h-screen bg-[#08080a] text-zinc-100 flex flex-col selection:bg-zinc-800 selection:text-white font-sans antialiased overflow-x-hidden">
-      
-      {/* React Bits Crosshair Global Animation */}
-      <Crosshair
-        color={crosshairConfig.color}
-        thickness={crosshairConfig.thickness}
-        opacity={crosshairConfig.opacity}
-        lineStyle={crosshairConfig.lineStyle}
-        gap={crosshairConfig.gap}
-        fade={crosshairConfig.fade}
-        smoothing={crosshairConfig.smoothing}
-        showCoordinates={crosshairConfig.showCoordinates}
-        targetEffect={crosshairConfig.targetEffect}
-        clickPulse={crosshairConfig.clickPulse}
-      />
-
       {/* Subtle Ambient Background Grid & Photon Knot Effect */}
       <div className="fixed inset-0 pointer-events-none z-0">
         <div className="absolute inset-0 bg-grid-pattern opacity-20" />
@@ -156,7 +126,6 @@ Analysis & Output:
             type="button"
             onClick={() => document.getElementById('session-feed')?.scrollIntoView({ behavior: 'smooth' })}
             className="mt-10 flex items-center gap-1.5 text-[11px] font-mono text-zinc-500 hover:text-zinc-300 transition-colors"
-            data-crosshair-target
           >
             <span>SESSION OUTPUT & ARCHITECTURE</span>
             <ChevronDown className="w-3.5 h-3.5 animate-bounce" />
@@ -179,10 +148,10 @@ Analysis & Output:
           <div className="flex items-center gap-2">
             <span>TERMINAL V2.4.0</span>
             <span>•</span>
-            <span>CROSSHAIR ACTIVE</span>
+            <span>PHOTON KNOT ACTIVE</span>
           </div>
           <div className="flex items-center gap-4">
-            <span className="text-zinc-400">Try hovering buttons & inputs to test target lock</span>
+            <span className="text-zinc-400">Move pointer or click backdrop to interact</span>
           </div>
         </div>
       </footer>
