@@ -11,7 +11,6 @@ import {
   X,
   Bot,
   Zap,
-  Code2,
   FileCode,
   SlidersHorizontal
 } from 'lucide-react';
@@ -21,13 +20,6 @@ const MODELS = [
   { id: 'gpt-4o', name: 'GPT-4o', badge: 'Fast', icon: Zap },
   { id: 'deepseek-r1', name: 'DeepSeek R1', badge: 'Reasoning', icon: Cpu },
   { id: 'gemini-2-5', name: 'Gemini 2.5 Pro', badge: '1M Context', icon: Bot },
-];
-
-const PRESETS = [
-  { prefix: '/scrape', label: 'Extract Tables & Text', prompt: 'Scrape product title, price, in-stock status and rating from https://example.com/store into clean JSON.' },
-  { prefix: '/crawler', label: 'Recursive Pagination', prompt: 'Write a resilient Node.js / Playwright script to crawl pagination links (page=1..N) with polite rate-limiting.' },
-  { prefix: '/selectors', label: 'CSS / XPath Selectors', prompt: 'Inspect the provided HTML and generate resilient CSS and XPath selectors that survive DOM mutations.' },
-  { prefix: '/markdown', label: 'HTML to Clean Markdown', prompt: 'Convert raw web page DOM article content into clean GFM Markdown, preserving headers and code blocks.' },
 ];
 
 export default function PromptBar({ onSubmit, isLoading }) {
@@ -297,28 +289,6 @@ export default function PromptBar({ onSubmit, isLoading }) {
           </div>
         </div>
         </div>
-      </div>
-
-      {/* Quick Prompt Chips */}
-      <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-        <span className="text-[11px] font-mono text-zinc-500 mr-1 flex items-center gap-1">
-          <Code2 className="w-3 h-3" /> PRESETS:
-        </span>
-        {PRESETS.map((preset, index) => (
-          <button
-            key={index}
-            onClick={() => {
-              setPrompt(preset.prompt);
-              textareaRef.current?.focus();
-            }}
-            className="group flex items-center gap-1.5 px-3 py-1 rounded-full bg-zinc-900/80 hover:bg-zinc-800/90 text-zinc-400 hover:text-zinc-200 border border-zinc-800 hover:border-zinc-700 text-xs font-mono transition-all duration-150"
-          >
-            <span className="text-zinc-300 font-medium">{preset.prefix}</span>
-            <span className="text-zinc-500 group-hover:text-zinc-400 text-[11px]">
-              {preset.label}
-            </span>
-          </button>
-        ))}
       </div>
     </div>
   );
