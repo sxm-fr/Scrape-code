@@ -23,7 +23,7 @@ const HIGHLIGHTS = [
 
 export default function FeaturesGrid({ onSelectPreset }) {
   return (
-    <div className="w-full max-w-4xl mx-auto mt-16 pt-8 border-t border-zinc-800/60">
+    <div id="features-grid" className="w-full max-w-4xl mx-auto mt-16 pt-8 border-t border-zinc-800/60 scroll-mt-8">
       <div className="text-center mb-8">
         <h3 className="font-mono text-xs uppercase tracking-widest text-zinc-500">
           SYSTEM CAPABILITIES & ARCHITECTURE

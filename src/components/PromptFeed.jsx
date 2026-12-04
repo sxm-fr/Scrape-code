@@ -11,7 +11,7 @@ import {
   Sparkles
 } from 'lucide-react';
 
-export default function PromptFeed({ messages }) {
+export default function PromptFeed({ messages, activeMessageId }) {
   const [copiedId, setCopiedId] = useState(null);
 
   const copyToClipboard = (text, id) => {
@@ -40,7 +40,12 @@ export default function PromptFeed({ messages }) {
         {messages.map((item) => (
           <div
             key={item.id}
-            className="rounded-xl bg-[#101014] border border-zinc-800/80 p-5 shadow-lg space-y-4 font-mono text-sm corner-brackets"
+            id={`msg-${item.id}`}
+            className={`rounded-xl bg-[#101014] border p-5 shadow-lg space-y-4 font-mono text-sm corner-brackets transition-colors scroll-mt-8 ${
+              activeMessageId === item.id
+                ? 'border-sky-500/60 shadow-[0_0_25px_rgba(56,189,248,0.12)]'
+                : 'border-zinc-800/80'
+            }`}
           >
             {/* Header info */}
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800/60 pb-3">

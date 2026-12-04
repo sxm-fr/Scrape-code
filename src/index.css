@@ -157,8 +157,22 @@
   animation: edgeBorderFlash 3.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
+@keyframes edgeGlowOrbit {
+  0% {
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+  100% {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
+
+.edge-glow-sweep-loop {
+  animation: edgeGlowOrbit 5s linear infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .edge-glow-sweep {
+  .edge-glow-sweep,
+  .edge-glow-sweep-loop {
     animation: none;
     transform: translate(-50%, -50%) rotate(45deg);
   }

@@ -1,23 +1,23 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { ChevronDown } from 'lucide-react';
 import PhotonKnotBackground from './components/PhotonKnotBackground';
+import HistorySidebar from './components/HistorySidebar';
 import PromptBar from './components/PromptBar';
 import PromptFeed from './components/PromptFeed';
 import FeaturesGrid from './components/FeaturesGrid';
 
-export default function App() {
+const STORAGE_KEY = 'prompt-terminal-history-v1';
 
-  // Prompt feed messages
-  const [messages, setMessages] = useState([
-    {
-      id: 'demo-1',
-      prompt: 'Extract structured product metadata and customer reviews from https://store.demo.org/items/42',
-      model: { id: 'claude-3-7', name: 'Claude 3.7 Sonnet' },
-      webSearch: true,
-      deepReasoning: false,
-      timestamp: 'Just now',
-      isStreaming: false,
-      response: `✓ Target verified: https://store.demo.org/items/42
+const DEFAULT_MESSAGES = [
+  {
+    id: 'demo-1',
+    prompt: 'Extract structured product metadata and customer reviews from https://store.demo.org/items/42',
+    model: { id: 'claude-3-7', name: 'Claude 3.7 Sonnet' },
+    webSearch: true,
+    deepReasoning: false,
+    timestamp: 'Just now',
+    isStreaming: false,
+    response: `✓ Target verified: https://store.demo.org/items/42
 ✓ Parsed DOM tree (depth: 8, elements: 412)
 ✓ Extracted schema data:
 
@@ -39,11 +39,42 @@ export default function App() {
     "Polling Rate: 8,000 Hz",
     "Latency: <0.12ms"
   ]
-}`
-    }
-  ]);
+}`,
+  },
+];
 
+function loadInitialMessages() {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (!saved) return DEFAULT_MESSAGES;
+    const parsed = JSON.parse(saved);
+    if (!Array.isArray(parsed)) return DEFAULT_MESSAGES;
+    return parsed.map((m) => ({ ...m, isStreaming: false }));
+  } catch {
+    return DEFAULT_MESSAGES;
+  }
+}
+
+export default function App() {
+  // Prompt feed messages (persisted locally for history sidebar)
+  const [messages, setMessages] = useState(loadInitialMessages);
+  const [activeMessageId, setActiveMessageId] = useState(() => loadInitialMessages()[0]?.id ?? '');
+  const [historyOpen, setHistoryOpen] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 1024 : true
+  );
   const [isLoading, setIsLoading] = useState(false);
+
+  useEffect(() => {
+    try {
+      const serializable = messages.map(({ model, ...rest }) => ({
+        ...rest,
+        model: model ? { id: model.id, name: model.name, badge: model.badge } : undefined,
+      }));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(serializable));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [messages]);
 
   // Handle prompt submit
   const handlePromptSubmit = (payload) => {
@@ -56,6 +87,7 @@ export default function App() {
     };
 
     setMessages((prev) => [newMsg, ...prev]);
+    setActiveMessageId(newMsgId);
     setIsLoading(true);
     document.getElementById('session-feed')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
@@ -93,6 +125,23 @@ Analysis & Output:
     }, 1200);
   };
 
+  const handleSelectHistory = (msgId) => {
+    setActiveMessageId(msgId);
+    document.getElementById(`msg-${msgId}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  };
+
+  const handleNewPrompt = () => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    setTimeout(() => {
+      document.querySelector('textarea')?.focus();
+    }, 250);
+  };
+
+  const handleClearHistory = () => {
+    setMessages([]);
+    setActiveMessageId('');
+  };
+
   return (
     <div className="relative min-h-screen bg-[#08080a] text-zinc-100 flex flex-col selection:bg-zinc-800 selection:text-white font-sans antialiased overflow-x-hidden">
       {/* Subtle Ambient Background Grid & Photon Knot Effect */}
@@ -106,8 +155,19 @@ Analysis & Output:
         opacity={0.75}
       />
 
+      {/* History Side Menu Bar (React Bits BranchedMenu) */}
+      <HistorySidebar
+        isOpen={historyOpen}
+        onToggle={() => setHistoryOpen((prev) => !prev)}
+        messages={messages}
+        activeMessageId={activeMessageId}
+        onSelectMessage={handleSelectHistory}
+        onNewPrompt={handleNewPrompt}
+        onClearHistory={handleClearHistory}
+      />
+
       {/* Main Content Area */}
-      <main className="relative z-10 flex-1 w-full">
+      <main className={`relative z-10 flex-1 w-full transition-[padding] duration-300 ease-out ${historyOpen ? 'lg:pl-72' : ''}`}>
         {/* First Viewport: Vertically Centered Prompt Bar */}
         <section className="relative min-h-screen flex flex-col items-center justify-center px-4 sm:px-6 lg:px-8 max-w-5xl mx-auto w-full py-12">
           {/* Hero Section */}
@@ -137,13 +197,13 @@ Analysis & Output:
           id="session-feed"
           className="px-4 sm:px-6 lg:px-8 pb-20 max-w-5xl mx-auto w-full scroll-mt-8"
         >
-          <PromptFeed messages={messages} />
+          <PromptFeed messages={messages} activeMessageId={activeMessageId} />
           <FeaturesGrid />
         </section>
       </main>
 
       {/* Footer */}
-      <footer className="relative z-10 border-t border-zinc-900 bg-[#08080a]/90 py-6 px-4 text-center text-xs font-mono text-zinc-500">
+      <footer className={`relative z-10 border-t border-zinc-900 bg-[#08080a]/90 py-6 px-4 text-center text-xs font-mono text-zinc-500 transition-[padding] duration-300 ease-out ${historyOpen ? 'lg:pl-72' : ''}`}>
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <span>TERMINAL V2.4.0</span>
