@@ -91,26 +91,26 @@ export default function App() {
     setIsLoading(true);
     document.getElementById('session-feed')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
-    // Simulate realistic AI streaming response
+    // Simulate realistic URL scrape & analysis response
     setTimeout(() => {
+      const targetUrl = payload.url || payload.prompt;
       const generatedResponse = `[EXECUTION COMPLETED in 340ms]
 Engine: ${payload.model?.name || 'Default Engine'}
-Mode: ${payload.deepReasoning ? 'Extended Chain-of-Thought' : 'Standard Fast'}
+Mode: ${payload.webSearch ? 'Headless JS Render' : 'Static Fetch'}${payload.deepReasoning ? ' + Deep Crawl' : ''}
 
-Prompt: "${payload.prompt}"
+Target URL: ${targetUrl}
 
 Analysis & Output:
-• Detected target pattern & keywords
-• Cleaned token inputs (${payload.prompt.length} bytes processed)
-• Generated optimized operational schema:
+• Resolved DNS & verified TLS handshake
+• Fetched document payload (${targetUrl.length} chars URI)
+• Extracted structured endpoint metadata:
 
 {
-  "success": true,
-  "query": "${payload.prompt.replace(/"/g, '\\"')}",
+  "status": 200,
+  "url": "${targetUrl.replace(/"/g, '\\"')}",
+  "jsRendered": ${Boolean(payload.webSearch)},
+  "deepCrawl": ${Boolean(payload.deepReasoning)},
   "confidence": 0.984,
-  "extractedEntities": [
-    {"type": "instruction", "value": "Data Pipeline Setup"}
-  ],
   "recommendation": "Execute headless browser worker with concurrent proxy rotation."
 }`;
 
@@ -133,7 +133,7 @@ Analysis & Output:
   const handleNewPrompt = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
     setTimeout(() => {
-      document.querySelector('textarea')?.focus();
+      document.querySelector('input[data-url-input="true"]')?.focus();
     }, 250);
   };
 
@@ -174,11 +174,11 @@ Analysis & Output:
           <div className="text-center mb-7">
             {/* Heading */}
             <h1 className="text-3xl sm:text-5xl font-bold tracking-tight text-white font-sans">
-              Minimal Dark <span className="text-transparent bg-clip-text bg-gradient-to-r from-zinc-100 via-zinc-400 to-zinc-600">Prompt Terminal</span>
+              Minimal Dark <span className="text-transparent bg-clip-text bg-gradient-to-r from-zinc-100 via-zinc-400 to-zinc-600">URL Terminal</span>
             </h1>
           </div>
 
-          {/* Central Prompt Entering Bar */}
+          {/* Central URL Entering Bar */}
           <PromptBar onSubmit={handlePromptSubmit} isLoading={isLoading} />
 
           {/* Subtle scroll indicator to session feed & features below */}

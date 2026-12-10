@@ -56,12 +56,12 @@ export default function PromptFeed({ messages, activeMessageId }) {
                 </span>
                 {item.webSearch && (
                   <span className="text-[10px] px-1.5 py-0.5 rounded bg-sky-950 text-sky-400 border border-sky-800/60">
-                    WEB SYNC
+                    JS RENDER
                   </span>
                 )}
                 {item.deepReasoning && (
                   <span className="text-[10px] px-1.5 py-0.5 rounded bg-purple-950 text-purple-400 border border-purple-800/60">
-                    DEEP THINK
+                    DEEP CRAWL
                   </span>
                 )}
               </div>
@@ -86,14 +86,14 @@ export default function PromptFeed({ messages, activeMessageId }) {
               </div>
             </div>
 
-            {/* Prompt input echoed */}
+            {/* Target URL echoed */}
             <div className="bg-zinc-900/60 rounded-lg p-3 border border-zinc-800/50">
               <div className="text-[11px] text-zinc-500 mb-1 flex items-center gap-1">
                 <ChevronRight className="w-3 h-3 text-zinc-600" />
-                <span>USER PROMPT</span>
+                <span>TARGET URL</span>
               </div>
-              <p className="font-sans text-sm text-zinc-100 whitespace-pre-wrap">
-                {item.prompt}
+              <p className="font-mono text-sm text-sky-300 break-all whitespace-pre-wrap">
+                {item.url || item.prompt}
               </p>
               {item.attachments && item.attachments.length > 0 && (
                 <div className="mt-2 flex flex-wrap gap-1.5">

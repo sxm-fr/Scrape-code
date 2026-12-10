@@ -47,7 +47,7 @@ export default function HistorySidebar({
 
     return [
       {
-        label: `Recent Prompts (${messages.length})`,
+        label: `Recent URLs (${messages.length})`,
         children: historyChildren,
       },
       {
@@ -55,7 +55,7 @@ export default function HistorySidebar({
         children: [
           {
             value: 'nav-terminal',
-            label: 'Prompt Terminal',
+            label: 'URL Terminal',
             icon: <Sparkles className="w-3.5 h-3.5 text-purple-400/90" />,
           },
           {
