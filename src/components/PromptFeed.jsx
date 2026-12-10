@@ -52,7 +52,7 @@ export default function PromptFeed({ messages, activeMessageId }) {
               <div className="flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-emerald-400"></span>
                 <span className="text-xs font-semibold text-zinc-200">
-                  {item.model?.name || 'AI Engine'}
+                  URL Fetch
                 </span>
                 {item.webSearch && (
                   <span className="text-[10px] px-1.5 py-0.5 rounded bg-sky-950 text-sky-400 border border-sky-800/60">

@@ -11,8 +11,8 @@ const STORAGE_KEY = 'prompt-terminal-history-v1';
 const DEFAULT_MESSAGES = [
   {
     id: 'demo-1',
-    prompt: 'Extract structured product metadata and customer reviews from https://store.demo.org/items/42',
-    model: { id: 'claude-3-7', name: 'Claude 3.7 Sonnet' },
+    prompt: 'https://store.demo.org/items/42',
+    url: 'https://store.demo.org/items/42',
     webSearch: true,
     deepReasoning: false,
     timestamp: 'Just now',
@@ -95,7 +95,6 @@ export default function App() {
     setTimeout(() => {
       const targetUrl = payload.url || payload.prompt;
       const generatedResponse = `[EXECUTION COMPLETED in 340ms]
-Engine: ${payload.model?.name || 'Default Engine'}
 Mode: ${payload.webSearch ? 'Headless JS Render' : 'Static Fetch'}${payload.deepReasoning ? ' + Deep Crawl' : ''}
 
 Target URL: ${targetUrl}
