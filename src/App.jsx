@@ -173,7 +173,7 @@ Analysis & Output:
           <div className="text-center mb-7">
             {/* Heading */}
             <h1 className="text-3xl sm:text-5xl font-bold tracking-tight text-white font-sans">
-              Minimal Dark <span className="text-transparent bg-clip-text bg-gradient-to-r from-zinc-100 via-zinc-400 to-zinc-600">URL Terminal</span>
+              Drop &amp; <span className="text-transparent bg-clip-text bg-gradient-to-r from-zinc-100 via-zinc-400 to-zinc-600">Scrape</span>
             </h1>
           </div>
 
