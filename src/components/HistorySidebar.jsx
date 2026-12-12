@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState, useEffect } from 'react';
 import {
   History,
   PanelLeftClose,
@@ -9,6 +9,7 @@ import {
   Trash2,
   Layers,
   MessageSquare,
+  AlertTriangle,
 } from 'lucide-react';
 import BranchedMenu from './BranchedMenu';
 
@@ -27,6 +28,17 @@ export default function HistorySidebar({
   onNewPrompt,
   onClearHistory,
 }) {
+  const [confirmClearOpen, setConfirmClearOpen] = useState(false);
+
+  useEffect(() => {
+    if (!confirmClearOpen) return;
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') setConfirmClearOpen(false);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [confirmClearOpen]);
+
   // Build BranchedMenu sections from prompt history and workspace views
   const menuItems = useMemo(() => {
     const historyChildren =
@@ -212,9 +224,9 @@ export default function HistorySidebar({
           {messages.length > 0 && (
             <button
               type="button"
-              onClick={onClearHistory}
+              onClick={() => setConfirmClearOpen(true)}
               className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-mono text-zinc-500 hover:text-red-400 hover:bg-red-950/30 transition-colors"
-              title="Clear prompt history"
+              title="Clear history"
             >
               <Trash2 className="w-3 h-3" />
               <span>Clear</span>
@@ -222,6 +234,60 @@ export default function HistorySidebar({
           )}
         </div>
       </aside>
+
+      {/* Clear History Confirmation Popup */}
+      {confirmClearOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm px-4"
+          onClick={() => setConfirmClearOpen(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="clear-history-title"
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-sm rounded-2xl bg-[#121217] border border-zinc-800 shadow-2xl p-5 corner-brackets"
+          >
+            <div className="flex items-start gap-3">
+              <div className="w-9 h-9 rounded-xl bg-red-500/10 border border-red-500/30 flex items-center justify-center text-red-400 shrink-0">
+                <AlertTriangle className="w-4 h-4" />
+              </div>
+              <div>
+                <h3
+                  id="clear-history-title"
+                  className="text-sm font-mono font-semibold text-zinc-100"
+                >
+                  Clear history?
+                </h3>
+                <p className="mt-1 text-xs font-sans text-zinc-400 leading-relaxed">
+                  This will permanently remove all {messages.length}{' '}
+                  {messages.length === 1 ? 'query' : 'queries'} from your local session.
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-5 flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setConfirmClearOpen(false)}
+                className="px-3 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-300 border border-zinc-800 text-xs font-mono transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onClearHistory?.();
+                  setConfirmClearOpen(false);
+                }}
+                className="px-3 py-1.5 rounded-lg bg-red-500/90 hover:bg-red-500 text-white text-xs font-mono font-medium transition-colors"
+              >
+                Clear History
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 }
