@@ -95,6 +95,26 @@ export default function PromptFeed({ messages, activeMessageId }) {
               <p className="font-mono text-sm text-sky-300 break-all whitespace-pre-wrap">
                 {item.url || item.prompt}
               </p>
+              {item.extractOptions && item.extractOptions.length > 0 && (
+                <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                  <span className="text-[10px] font-mono uppercase text-zinc-500 mr-0.5">
+                    Extract:
+                  </span>
+                  {item.extractOptions.map((opt) => (
+                    <span
+                      key={opt}
+                      className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-zinc-800/90 text-zinc-300 border border-zinc-700/60"
+                    >
+                      {opt}
+                    </span>
+                  ))}
+                  {item.customSelector && (
+                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-sky-950/60 text-sky-300 border border-sky-800/50">
+                      {item.customSelector}
+                    </span>
+                  )}
+                </div>
+              )}
               {item.attachments && item.attachments.length > 0 && (
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {item.attachments.map((file, i) => (

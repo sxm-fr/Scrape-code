@@ -15,6 +15,7 @@ const DEFAULT_MESSAGES = [
     url: 'https://store.demo.org/items/42',
     webSearch: true,
     deepReasoning: false,
+    extractOptions: ['titles', 'headings', 'links'],
     timestamp: 'Just now',
     isStreaming: false,
     response: `✓ Target verified: https://store.demo.org/items/42
@@ -94,8 +95,13 @@ export default function App() {
     // Simulate realistic URL scrape & analysis response
     setTimeout(() => {
       const targetUrl = payload.url || payload.prompt;
+      const targets = payload.extractOptions?.length ? payload.extractOptions : ['titles'];
+      const selectorLine = payload.customSelector
+        ? `\nCustom Selector: "${payload.customSelector}"`
+        : '';
       const generatedResponse = `[EXECUTION COMPLETED in 340ms]
 Mode: ${payload.webSearch ? 'Headless JS Render' : 'Static Fetch'}${payload.deepReasoning ? ' + Deep Crawl' : ''}
+Extract: ${targets.join(', ')}${selectorLine}
 
 Target URL: ${targetUrl}
 
@@ -109,6 +115,11 @@ Analysis & Output:
   "url": "${targetUrl.replace(/"/g, '\\"')}",
   "jsRendered": ${Boolean(payload.webSearch)},
   "deepCrawl": ${Boolean(payload.deepReasoning)},
+  "extractOptions": ${JSON.stringify(targets)},${
+    payload.customSelector
+      ? `\n  "customSelector": "${payload.customSelector.replace(/"/g, '\\"')}",`
+      : ''
+  }
   "confidence": 0.984,
   "recommendation": "Execute headless browser worker with concurrent proxy rotation."
 }`;
