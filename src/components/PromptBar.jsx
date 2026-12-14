@@ -7,22 +7,7 @@ import {
   X,
   ClipboardPaste,
   AlertCircle,
-  Type,
-  Heading,
-  Image,
-  Table2,
-  Code2,
 } from 'lucide-react';
-import { validateTargetUrl } from '../scraper/security';
-
-const EXTRACTION_OPTIONS = [
-  { id: 'titles', label: 'Titles', icon: Type },
-  { id: 'headings', label: 'Headings', icon: Heading },
-  { id: 'links', label: 'Links', icon: Link2 },
-  { id: 'images', label: 'Images', icon: Image },
-  { id: 'tables', label: 'Tables', icon: Table2 },
-  { id: 'custom', label: 'Custom CSS', icon: Code2 },
-];
 
 const SAMPLE_URLS = [
   'https://store.demo.org/items/42',
@@ -30,40 +15,41 @@ const SAMPLE_URLS = [
   'https://docs.github.com',
 ];
 
+function normalizeAndValidateUrl(raw) {
+  const trimmed = raw.trim();
+  if (!trimmed) {
+    return { valid: false, error: 'Please enter a URL.' };
+  }
+  if (/\s/.test(trimmed)) {
+    return { valid: false, error: 'URLs cannot contain spaces.' };
+  }
+  const withProtocol = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+  try {
+    const parsed = new URL(withProtocol);
+    if (!parsed.hostname || (!parsed.hostname.includes('.') && parsed.hostname !== 'localhost')) {
+      return { valid: false, error: 'Enter a valid domain (e.g. https://example.com).' };
+    }
+    return { valid: true, url: parsed.href };
+  } catch {
+    return { valid: false, error: 'Enter a valid URL (e.g. https://example.com).' };
+  }
+}
+
 export default function PromptBar({ onSubmit, isLoading }) {
   const [urlInput, setUrlInput] = useState('');
   const [error, setError] = useState('');
   const [webSearchEnabled, setWebSearchEnabled] = useState(true);
   const [deepReasoningEnabled, setDeepReasoningEnabled] = useState(false);
-  const [selectedOptions, setSelectedOptions] = useState(['titles', 'headings', 'links']);
-  const [customSelector, setCustomSelector] = useState('');
   const inputRef = useRef(null);
-
-  const toggleOption = (id) => {
-    setError('');
-    setSelectedOptions((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
-    );
-  };
 
   const handleSubmit = (e) => {
     e?.preventDefault();
     if (isLoading) return;
 
-    const result = validateTargetUrl(urlInput);
+    const result = normalizeAndValidateUrl(urlInput);
     if (!result.valid) {
       setError(result.error);
       inputRef.current?.focus();
-      return;
-    }
-
-    if (selectedOptions.length === 0) {
-      setError('Select at least one extraction option.');
-      return;
-    }
-
-    if (selectedOptions.includes('custom') && !customSelector.trim()) {
-      setError('Enter a custom CSS selector (e.g. .price, #main h2).');
       return;
     }
 
@@ -73,8 +59,6 @@ export default function PromptBar({ onSubmit, isLoading }) {
       url: result.url,
       webSearch: webSearchEnabled,
       deepReasoning: deepReasoningEnabled,
-      extractOptions: selectedOptions,
-      customSelector: selectedOptions.includes('custom') ? customSelector.trim() : '',
       attachments: [],
       timestamp: new Date().toLocaleTimeString(),
     });
@@ -236,65 +220,8 @@ export default function PromptBar({ onSubmit, isLoading }) {
             )}
           </div>
 
-          {/* Extraction Options Bar */}
-          <div className="px-4 pb-3 pt-0.5 space-y-2 border-b border-zinc-800/50">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-[11px] font-mono uppercase tracking-wider text-zinc-500 mr-1">
-                Extract:
-              </span>
-              {EXTRACTION_OPTIONS.map((option) => {
-                const Icon = option.icon;
-                const active = selectedOptions.includes(option.id);
-                return (
-                  <button
-                    key={option.id}
-                    type="button"
-                    onClick={() => toggleOption(option.id)}
-                    aria-pressed={active}
-                    className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-mono transition-all border ${
-                      active
-                        ? 'bg-sky-500/15 text-sky-300 border-sky-500/40 shadow-[0_0_12px_rgba(56,189,248,0.08)]'
-                        : 'bg-zinc-900/60 text-zinc-500 border-zinc-800 hover:text-zinc-300 hover:border-zinc-700'
-                    }`}
-                  >
-                    <Icon className="w-3 h-3" />
-                    <span>{option.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-
-            {selectedOptions.includes('custom') && (
-              <div className="flex items-center gap-2 rounded-lg bg-zinc-950/70 border border-zinc-800 focus-within:border-sky-500/50 px-3 py-1.5 transition-colors">
-                <Code2 className="w-3.5 h-3.5 text-sky-400 shrink-0" />
-                <input
-                  type="text"
-                  value={customSelector}
-                  onChange={(e) => {
-                    setCustomSelector(e.target.value);
-                    if (error) setError('');
-                  }}
-                  placeholder="Custom CSS selector (e.g. .product-price, #main h2, article > p)"
-                  aria-label="Custom CSS selector"
-                  spellCheck={false}
-                  className="w-full bg-transparent text-zinc-100 placeholder-zinc-500 font-mono text-xs focus:outline-none"
-                />
-                {customSelector && (
-                  <button
-                    type="button"
-                    onClick={() => setCustomSelector('')}
-                    className="p-0.5 rounded text-zinc-500 hover:text-zinc-200"
-                    title="Clear selector"
-                  >
-                    <X className="w-3 h-3" />
-                  </button>
-                )}
-              </div>
-            )}
-          </div>
-
           {/* Bottom Bar: Paste, Sample URLs & Shortcut Hint */}
-          <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-4 pb-3 pt-0.5">
             <div className="flex flex-wrap items-center gap-1.5">
               <button
                 type="button"
