@@ -1,0 +1,67 @@
+"""URL validation and SSRF protection utilities."""
+
+import ipaddress
+import socket
+from urllib.parse import urlparse
+
+
+class UnsafeUrlError(ValueError):
+    """Raised when a URL fails validation or targets a private/internal network."""
+
+
+BLOCKED_HOSTNAMES = {
+    "localhost",
+    "localhost.localdomain",
+    "ip6-localhost",
+    "ip6-loopback",
+    "metadata.google.internal",
+    "metadata",
+}
+
+BLOCKED_SUFFIXES = (".local", ".internal", ".localhost", ".arpa")
+
+
+def _is_disallowed_ip(ip_str: str) -> bool:
+    try:
+        ip_obj = ipaddress.ip_address(ip_str)
+    except ValueError:
+        return True
+
+    return (
+        ip_obj.is_private
+        or ip_obj.is_loopback
+        or ip_obj.is_link_local
+        or ip_obj.is_multicast
+        or ip_obj.is_reserved
+        or ip_obj.is_unspecified
+    )
+
+
+def validate_public_url(url: str) -> str:
+    """Validate HTTP(S) URL syntax and block private/internal SSRF targets."""
+    parsed = urlparse(url.strip())
+
+    if parsed.scheme not in ("http", "https") or not parsed.hostname:
+        raise UnsafeUrlError("Please provide a valid HTTP or HTTPS URL.")
+
+    if parsed.username or parsed.password:
+        raise UnsafeUrlError("URLs with embedded credentials are not allowed.")
+
+    hostname = parsed.hostname.lower().rstrip(".")
+    if hostname in BLOCKED_HOSTNAMES or hostname.endswith(BLOCKED_SUFFIXES):
+        raise UnsafeUrlError("Access to local or internal hostnames is blocked.")
+
+    try:
+        addr_info = socket.getaddrinfo(hostname, None)
+    except socket.gaierror as exc:
+        raise ValueError(f"Could not resolve hostname '{hostname}'.") from exc
+
+    if not addr_info:
+        raise ValueError(f"No DNS records found for '{hostname}'.")
+
+    for entry in addr_info:
+        ip_str = entry[4][0].split("%")[0]
+        if _is_disallowed_ip(ip_str):
+            raise UnsafeUrlError("Access to private or reserved network addresses is blocked.")
+
+    return parsed.geturl()
