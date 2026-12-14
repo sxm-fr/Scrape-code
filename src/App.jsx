@@ -167,28 +167,30 @@ Analysis & Output:
 
       {/* Main Content Area */}
       <main className={`relative z-10 flex-1 w-full transition-[padding] duration-300 ease-out ${historyOpen ? 'lg:pl-72' : ''}`}>
-        {/* First Viewport: Vertically Centered Prompt Bar */}
-        <section className="relative min-h-screen flex flex-col items-center justify-center px-4 sm:px-6 lg:px-8 max-w-5xl mx-auto w-full py-12">
+        {/* First Viewport: Hero Title + Bottom-Centered URL Bar */}
+        <section className="relative min-h-screen flex flex-col items-center justify-end px-4 sm:px-6 lg:px-8 max-w-5xl mx-auto w-full pt-24 pb-8">
           {/* Hero Section */}
-          <div className="text-center mb-7">
+          <div className="flex-1 flex items-center justify-center text-center pb-6">
             {/* Heading */}
             <h1 className="text-3xl sm:text-5xl font-bold tracking-tight text-white font-sans">
               Drop &amp; <span className="text-transparent bg-clip-text bg-gradient-to-r from-zinc-100 via-zinc-400 to-zinc-600">Scrape</span>
             </h1>
           </div>
 
-          {/* Central URL Entering Bar */}
-          <PromptBar onSubmit={handlePromptSubmit} isLoading={isLoading} />
+          {/* Bottom-Centered URL Entering Bar */}
+          <div className="w-full flex flex-col items-center">
+            <PromptBar onSubmit={handlePromptSubmit} isLoading={isLoading} />
 
-          {/* Subtle scroll indicator to session feed & features below */}
-          <button
-            type="button"
-            onClick={() => document.getElementById('session-feed')?.scrollIntoView({ behavior: 'smooth' })}
-            className="mt-10 flex items-center gap-1.5 text-[11px] font-mono text-zinc-500 hover:text-zinc-300 transition-colors"
-          >
-            <span>SESSION OUTPUT & ARCHITECTURE</span>
-            <ChevronDown className="w-3.5 h-3.5 animate-bounce" />
-          </button>
+            {/* Subtle scroll indicator to session feed & features below */}
+            <button
+              type="button"
+              onClick={() => document.getElementById('session-feed')?.scrollIntoView({ behavior: 'smooth' })}
+              className="mt-5 flex items-center gap-1.5 text-[11px] font-mono text-zinc-500 hover:text-zinc-300 transition-colors"
+            >
+              <span>SESSION OUTPUT & ARCHITECTURE</span>
+              <ChevronDown className="w-3.5 h-3.5 animate-bounce" />
+            </button>
+          </div>
         </section>
 
         {/* Below the Fold: Session Output Feed & Feature Highlights */}

@@ -9,12 +9,6 @@ import {
   AlertCircle,
 } from 'lucide-react';
 
-const SAMPLE_URLS = [
-  'https://store.demo.org/items/42',
-  'https://news.ycombinator.com',
-  'https://docs.github.com',
-];
-
 function normalizeAndValidateUrl(raw) {
   const trimmed = raw.trim();
   if (!trimmed) {
@@ -220,7 +214,7 @@ export default function PromptBar({ onSubmit, isLoading }) {
             )}
           </div>
 
-          {/* Bottom Bar: Paste, Sample URLs & Shortcut Hint */}
+          {/* Bottom Bar: Paste */}
           <div className="flex flex-wrap items-center justify-between gap-2 px-4 pb-3 pt-0.5">
             <div className="flex flex-wrap items-center gap-1.5">
               <button
@@ -232,32 +226,6 @@ export default function PromptBar({ onSubmit, isLoading }) {
                 <ClipboardPaste className="w-3.5 h-3.5" />
                 <span>Paste</span>
               </button>
-
-              <span className="hidden sm:inline text-zinc-700 text-xs">|</span>
-
-              <div className="hidden sm:flex items-center gap-1.5">
-                {SAMPLE_URLS.map((sample) => (
-                  <button
-                    key={sample}
-                    type="button"
-                    onClick={() => {
-                      setUrlInput(sample);
-                      setError('');
-                      inputRef.current?.focus();
-                    }}
-                    className="px-2 py-1 rounded-md bg-zinc-900/70 hover:bg-zinc-800 text-zinc-400 hover:text-zinc-200 border border-zinc-800/80 text-[11px] font-mono transition-colors"
-                  >
-                    {sample.replace(/^https?:\/\//, '')}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="hidden sm:flex items-center gap-1 text-[11px] font-mono text-zinc-500">
-              <kbd className="px-1.5 py-0.5 rounded bg-zinc-800/80 border border-zinc-700/60 text-zinc-400 text-[10px]">
-                Enter ↵
-              </kbd>
-              <span>to fetch</span>
             </div>
           </div>
         </form>
