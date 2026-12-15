@@ -2,12 +2,14 @@
 
 from typing import Any
 
-from pydantic import BaseModel, Field, HttpUrl
+from pydantic import BaseModel, ConfigDict, Field, HttpUrl, field_validator
 
 from app.core.config import MAX_PAGINATION_PAGES
 
 
 class ScrapeRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     url: HttpUrl
     fields: dict[str, str] | None = Field(
         default=None,
@@ -20,7 +22,7 @@ class ScrapeRequest(BaseModel):
     next_page_selector: str | None = Field(
         default=None,
         description="Optional CSS selector for the next-page link to paginate.",
-    )
+    )update rpeo
     max_pages: int = Field(
         default=1,
         ge=1,
@@ -31,6 +33,35 @@ class ScrapeRequest(BaseModel):
         default=False,
         description="Render JavaScript-heavy pages using headless Playwright Chromium.",
     )
+
+    @field_validator("item_selector", "next_page_selector")
+    @classmethod
+    def validate_non_empty_selector(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("Selector cannot be empty or whitespace-only.")
+        return cleaned
+
+    @field_validator("fields")
+    @classmethod
+    def validate_fields_map(cls, value: dict[str, str] | None) -> dict[str, str] | None:
+        if value is None:
+            return None
+        if not value:
+            raise ValueError("fields cannot be empty.")
+
+        cleaned: dict[str, str] = {}
+        for raw_name, raw_selector in value.items():
+            name = raw_name.strip()
+            selector = raw_selector.strip()
+            if not name:
+                raise ValueError("Field name cannot be empty or whitespace-only.")
+            if not selector:
+                raise ValueError(f"Selector for field '{name}' cannot be empty or whitespace-only.")
+            cleaned[name] = selector
+        return cleaned
 
 
 class HeadingsData(BaseModel):
