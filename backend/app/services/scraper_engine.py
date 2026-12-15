@@ -92,9 +92,9 @@ async def _fetch_safe_html(client: httpx.AsyncClient, initial_url: str) -> tuple
 
 async def scrape_website(
     url: str,
-    *,
-    fields: dict[str, str] | None = None,
     item_selector: str | None = None,
+    fields: dict[str, str] | None = None,
+    *,
     next_page_selector: str | None = None,
     max_pages: int = 1,
     render_js: bool = False,
@@ -184,6 +184,7 @@ async def scrape_website(
         "total_links": len(all_links),
         "images": all_images,
         "items": all_items,
+        "custom_items": all_items,
         "custom_fields": merged_custom_fields if (fields and not item_selector) else {},
         "warnings": list(dict.fromkeys(warnings)),
     }

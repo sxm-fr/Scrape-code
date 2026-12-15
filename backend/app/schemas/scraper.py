@@ -60,6 +60,7 @@ class ScrapedData(BaseModel):
     total_links: int
     images: list[ImageItem] = Field(default_factory=list)
     items: list[dict[str, Any]] = Field(default_factory=list)
+    custom_items: list[dict[str, Any]] = Field(default_factory=list)
     custom_fields: dict[str, list[str]] = Field(default_factory=dict)
     warnings: list[str] = Field(default_factory=list)
 

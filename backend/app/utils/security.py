@@ -21,14 +21,23 @@ BLOCKED_HOSTNAMES = {
 BLOCKED_SUFFIXES = (".local", ".internal", ".localhost", ".arpa")
 
 
+NAT64_PREFIX = ipaddress.IPv6Network("64:ff9b::/96")
+
+
 def _is_disallowed_ip(ip_str: str) -> bool:
     try:
         ip_obj = ipaddress.ip_address(ip_str)
     except ValueError:
         return True
 
+    # Handle the well-known NAT64 IPv6 translation prefix.
+    if isinstance(ip_obj, ipaddress.IPv6Address) and ip_obj in NAT64_PREFIX:
+        embedded_ipv4 = ipaddress.IPv4Address(int(ip_obj) & 0xFFFFFFFF)
+        return not embedded_ipv4.is_global
+
     return (
-        ip_obj.is_private
+        not ip_obj.is_global
+        or ip_obj.is_private
         or ip_obj.is_loopback
         or ip_obj.is_link_local
         or ip_obj.is_multicast

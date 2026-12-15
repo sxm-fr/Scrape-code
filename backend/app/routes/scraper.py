@@ -21,11 +21,17 @@ router = APIRouter(
 
 @router.post("/extract", response_model=ScrapeResponse)
 async def extract_data(request: ScrapeRequest):
+    if bool(request.item_selector) != bool(request.fields):
+        raise HTTPException(
+            status_code=400,
+            detail="Provide both item_selector and fields.",
+        )
+
     try:
         result = await scrape_website(
             str(request.url),
-            fields=request.fields,
-            item_selector=request.item_selector,
+            request.item_selector,
+            request.fields,
             next_page_selector=request.next_page_selector,
             max_pages=request.max_pages,
             render_js=request.render_js,

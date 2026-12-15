@@ -31,7 +31,12 @@ def _parse_selector_spec(spec: str) -> tuple[str, str | None]:
     return raw, None
 
 
-def _read_element_value(el: Tag, attr_name: str | None, base_url: str) -> str:
+def _read_element_value(
+    el: Tag,
+    attr_name: str | None,
+    base_url: str,
+    field_name: str = "",
+) -> str:
     if attr_name:
         raw_val = el.get(attr_name)
         if raw_val is None:
@@ -41,6 +46,20 @@ def _read_element_value(el: Tag, attr_name: str | None, base_url: str) -> str:
         if attr_name.lower() in URL_ATTRIBUTES and val:
             return urljoin(base_url, val)
         return val
+
+    normalized_field = field_name.strip().lower()
+    if normalized_field == "title":
+        title_attr = el.get("title")
+        if isinstance(title_attr, str) and title_attr.strip():
+            return title_attr.strip()
+
+    if normalized_field == "rating":
+        classes = el.get("class") or []
+        if "star-rating" in classes:
+            rating_class = next((name for name in classes if name != "star-rating"), "")
+            if rating_class:
+                return rating_class
+
     return el.get_text(" ", strip=True)
 
 
@@ -67,7 +86,7 @@ def extract_custom_fields(
         values = [
             val
             for el in matches
-            if (val := _read_element_value(el, attr_name, base_url)) != ""
+            if (val := _read_element_value(el, attr_name, base_url, field_name)) != ""
         ]
 
         if not values:
@@ -85,13 +104,14 @@ def extract_items(
     soup: BeautifulSoup,
     item_selector: str,
     fields: dict[str, str],
-    base_url: str,
-    warnings: list[str],
+    base_url: str = "",
+    warnings: list[str] | None = None,
 ) -> list[dict]:
     """Extract structured item records from repeating containers."""
+    warnings_list = warnings if warnings is not None else []
     containers = _safe_select(soup, item_selector.strip())
     if not containers:
-        warnings.append(f"No containers matched item_selector '{item_selector}'.")
+        warnings_list.append(f"No containers matched item_selector '{item_selector}'.")
         return []
 
     item_warnings: list[str] = []
@@ -100,7 +120,7 @@ def extract_items(
         for container in containers
     ]
     if len(item_warnings) == len(containers) * len(fields):
-        warnings.append(f"Fields did not match inside any '{item_selector}' container.")
+        warnings_list.append(f"Fields did not match inside any '{item_selector}' container.")
     return items
 
 
