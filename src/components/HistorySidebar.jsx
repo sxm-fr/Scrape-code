@@ -7,7 +7,6 @@ import {
   Terminal,
   Sparkles,
   Trash2,
-  Layers,
   MessageSquare,
   AlertTriangle,
 } from 'lucide-react';
@@ -75,11 +74,6 @@ export default function HistorySidebar({
             label: 'Session Output',
             icon: <Terminal className="w-3.5 h-3.5 text-zinc-400" />,
           },
-          {
-            value: 'nav-architecture',
-            label: 'Architecture',
-            icon: <Layers className="w-3.5 h-3.5 text-zinc-400" />,
-          },
         ],
       },
     ];
@@ -94,10 +88,6 @@ export default function HistorySidebar({
     }
     if (value === 'nav-feed') {
       document.getElementById('session-feed')?.scrollIntoView({ behavior: 'smooth' });
-      return;
-    }
-    if (value === 'nav-architecture') {
-      document.getElementById('features-grid')?.scrollIntoView({ behavior: 'smooth' });
       return;
     }
 

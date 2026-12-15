@@ -4,7 +4,6 @@ import PhotonKnotBackground from './components/PhotonKnotBackground';
 import HistorySidebar from './components/HistorySidebar';
 import PromptBar from './components/PromptBar';
 import PromptFeed from './components/PromptFeed';
-import FeaturesGrid from './components/FeaturesGrid';
 
 const STORAGE_KEY = 'prompt-terminal-history-v1';
 
@@ -181,25 +180,24 @@ Analysis & Output:
           <div className="w-full flex flex-col items-center">
             <PromptBar onSubmit={handlePromptSubmit} isLoading={isLoading} />
 
-            {/* Subtle scroll indicator to session feed & features below */}
+            {/* Subtle scroll indicator to session feed below */}
             <button
               type="button"
               onClick={() => document.getElementById('session-feed')?.scrollIntoView({ behavior: 'smooth' })}
               className="mt-5 flex items-center gap-1.5 text-[11px] font-mono text-zinc-500 hover:text-zinc-300 transition-colors"
             >
-              <span>SESSION OUTPUT & ARCHITECTURE</span>
+              <span>SESSION OUTPUT</span>
               <ChevronDown className="w-3.5 h-3.5 animate-bounce" />
             </button>
           </div>
         </section>
 
-        {/* Below the Fold: Session Output Feed & Feature Highlights */}
+        {/* Below the Fold: Session Output Feed */}
         <section
           id="session-feed"
           className="px-4 sm:px-6 lg:px-8 pb-20 max-w-5xl mx-auto w-full scroll-mt-8"
         >
           <PromptFeed messages={messages} activeMessageId={activeMessageId} />
-          <FeaturesGrid />
         </section>
       </main>
 
