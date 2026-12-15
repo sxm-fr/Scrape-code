@@ -1,4 +1,4 @@
-"""Web scraping service decoupled from FastAPI route handlers."""
+"""Web scraping service orchestrating fetching, pagination, and extraction."""
 
 from urllib.parse import urljoin
 
@@ -7,10 +7,18 @@ from bs4 import BeautifulSoup
 
 from app.core.config import (
     ALLOWED_CONTENT_TYPES,
+    MAX_PAGINATION_PAGES,
     MAX_REDIRECTS,
     MAX_RESPONSE_BYTES,
     REQUEST_TIMEOUT_SECONDS,
     USER_AGENT,
+)
+from app.services.dynamic_renderer import fetch_rendered_html
+from app.services.extractor import (
+    extract_custom_fields,
+    extract_items,
+    extract_next_page_url,
+    extract_standard_data,
 )
 from app.utils.security import validate_public_url
 
@@ -23,7 +31,7 @@ class UnsupportedContentTypeError(Exception):
     """Raised when an upstream response is not HTML."""
 
 
-async def _fetch_safe_html(client: httpx.AsyncClient, initial_url: str) -> httpx.Response:
+async def _fetch_safe_html(client: httpx.AsyncClient, initial_url: str) -> tuple[str, str, int]:
     """Fetch a URL with SSRF-checked manual redirect handling and size/type guards."""
     current_url = initial_url
     headers = {
@@ -75,53 +83,107 @@ async def _fetch_safe_html(client: httpx.AsyncClient, initial_url: str) -> httpx
                     )
                 chunks.append(chunk)
 
-            response._content = b"".join(chunks)
-            return response
+            encoding = response.encoding or "utf-8"
+            html = b"".join(chunks).decode(encoding, errors="replace")
+            return html, str(response.url), response.status_code
 
     raise httpx.TooManyRedirects("Exceeded maximum redirect limit.")
 
 
-def _parse_html(html: str, base_url: str, status_code: int) -> dict:
-    """Parse HTML content into structured metadata, headings, and resolved links."""
-    soup = BeautifulSoup(html, "html.parser")
+async def scrape_website(
+    url: str,
+    *,
+    fields: dict[str, str] | None = None,
+    item_selector: str | None = None,
+    next_page_selector: str | None = None,
+    max_pages: int = 1,
+    render_js: bool = False,
+) -> dict:
+    """
+    Validate, fetch (statically or via Playwright), optionally paginate,
+    and extract standard + custom CSS-selector data from a public website.
+    """
+    page_limit = max(1, min(max_pages, MAX_PAGINATION_PAGES))
+    if not next_page_selector:
+        page_limit = 1
 
-    title = soup.title.get_text(strip=True) if soup.title else None
-    meta = soup.find("meta", attrs={"name": "description"})
-    description = meta.get("content") if meta else None
+    current_url: str | None = url
+    visited_urls: set[str] = set()
+    warnings: list[str] = []
 
-    headings = {
-        "h1": [tag.get_text(strip=True) for tag in soup.find_all("h1")],
-        "h2": [tag.get_text(strip=True) for tag in soup.find_all("h2")],
-        "h3": [tag.get_text(strip=True) for tag in soup.find_all("h3")],
-    }
+    all_headings = {"h1": [], "h2": [], "h3": []}
+    all_links: list[dict] = []
+    all_images: list[dict] = []
+    all_items: list[dict] = []
+    merged_custom_fields: dict[str, list[str]] = {k: [] for k in (fields or {})}
 
-    links = []
-    for tag in soup.find_all("a", href=True):
-        href = tag["href"].strip()
-        if not href:
-            continue
-        links.append({
-            "text": tag.get_text(strip=True),
-            "url": urljoin(base_url, href),
-        })
+    first_url = url
+    first_status = 200
+    first_title = None
+    first_description = None
+    pages_scraped = 0
 
-    return {
-        "url": base_url,
-        "status_code": status_code,
-        "title": title,
-        "description": description,
-        "headings": headings,
-        "links": links,
-        "total_links": len(links),
-    }
-
-
-async def scrape_website(url: str) -> dict:
-    """Validate, fetch, and extract structured data from a public webpage."""
     async with httpx.AsyncClient(
         timeout=REQUEST_TIMEOUT_SECONDS,
         follow_redirects=False,
     ) as client:
-        response = await _fetch_safe_html(client, url)
+        while current_url and pages_scraped < page_limit:
+            normalized = validate_public_url(current_url)
+            if normalized in visited_urls:
+                warnings.append(f"Pagination stopped: already visited {normalized}.")
+                break
+            visited_urls.add(normalized)
 
-    return _parse_html(response.text, str(response.url), response.status_code)
+            if render_js:
+                html, resolved_url, status_code = await fetch_rendered_html(normalized)
+            else:
+                html, resolved_url, status_code = await _fetch_safe_html(client, normalized)
+
+            soup = BeautifulSoup(html, "html.parser")
+            standard = extract_standard_data(soup, resolved_url)
+
+            if pages_scraped == 0:
+                first_url = resolved_url
+                first_status = status_code
+                first_title = standard["title"]
+                first_description = standard["description"]
+
+            for level in ("h1", "h2", "h3"):
+                all_headings[level].extend(standard["headings"][level])
+            all_links.extend(standard["links"])
+            all_images.extend(standard["images"])
+
+            if fields:
+                if item_selector and item_selector.strip():
+                    all_items.extend(
+                        extract_items(soup, item_selector, fields, resolved_url, warnings)
+                    )
+                else:
+                    page_fields = extract_custom_fields(soup, fields, resolved_url, warnings)
+                    for key, vals in page_fields.items():
+                        if isinstance(vals, list):
+                            merged_custom_fields[key].extend(vals)
+
+            pages_scraped += 1
+
+            if next_page_selector and pages_scraped < page_limit:
+                current_url = extract_next_page_url(
+                    soup, next_page_selector, resolved_url, warnings
+                )
+            else:
+                current_url = None
+
+    return {
+        "url": first_url,
+        "status_code": first_status,
+        "pages_scraped": pages_scraped,
+        "title": first_title,
+        "description": first_description,
+        "headings": all_headings,
+        "links": all_links,
+        "total_links": len(all_links),
+        "images": all_images,
+        "items": all_items,
+        "custom_fields": merged_custom_fields if (fields and not item_selector) else {},
+        "warnings": list(dict.fromkeys(warnings)),
+    }
