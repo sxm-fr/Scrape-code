@@ -22,7 +22,7 @@ class ScrapeRequest(BaseModel):
     next_page_selector: str | None = Field(
         default=None,
         description="Optional CSS selector for the next-page link to paginate.",
-    )update rpeo
+    )
     max_pages: int = Field(
         default=1,
         ge=1,
