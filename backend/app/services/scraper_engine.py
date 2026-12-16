@@ -13,6 +13,7 @@ from app.core.config import (
     REQUEST_TIMEOUT_SECONDS,
     USER_AGENT,
 )
+from app.core.exceptions import ResponseTooLargeError, UnsupportedContentTypeError
 from app.services.dynamic_renderer import fetch_rendered_html
 from app.services.extractor import (
     extract_custom_fields,
@@ -21,14 +22,6 @@ from app.services.extractor import (
     extract_standard_data,
 )
 from app.utils.security import validate_public_url
-
-
-class ResponseTooLargeError(Exception):
-    """Raised when an upstream response exceeds MAX_RESPONSE_BYTES."""
-
-
-class UnsupportedContentTypeError(Exception):
-    """Raised when an upstream response is not HTML."""
 
 
 async def _fetch_safe_html(client: httpx.AsyncClient, initial_url: str) -> tuple[str, str, int]:
