@@ -8,7 +8,26 @@ from app.core.config import MAX_PAGINATION_PAGES
 
 
 class ScrapeRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(
+        extra="forbid",
+        json_schema_extra={
+            "examples": [
+                {
+                    "url": "https://books.toscrape.com/",
+                    "item_selector": "article.product_pod",
+                    "fields": {
+                        "title": "h3 a",
+                        "price": ".price_color",
+                        "rating": ".star-rating",
+                        "link": "h3 a @href",
+                    },
+                    "next_page_selector": "li.next a",
+                    "max_pages": 2,
+                    "render_js": False,
+                }
+            ]
+        },
+    )
 
     url: HttpUrl
     fields: dict[str, str] | None = Field(
