@@ -1,5 +1,6 @@
 """Web scraping service orchestrating fetching, pagination, and extraction."""
 
+from contextlib import AsyncExitStack
 from urllib.parse import urljoin
 
 import httpx
@@ -14,7 +15,7 @@ from app.core.config import (
     USER_AGENT,
 )
 from app.core.exceptions import ResponseTooLargeError, UnsupportedContentTypeError
-from app.services.dynamic_renderer import fetch_rendered_html
+from app.services.dynamic_renderer import open_browser_session
 from app.services.extractor import (
     extract_custom_fields,
     extract_items,
@@ -116,10 +117,20 @@ async def scrape_website(
     first_description = None
     pages_scraped = 0
 
-    async with httpx.AsyncClient(
-        timeout=REQUEST_TIMEOUT_SECONDS,
-        follow_redirects=False,
-    ) as client:
+    async with AsyncExitStack() as stack:
+        browser_session = None
+        client = None
+
+        if render_js:
+            browser_session = await stack.enter_async_context(open_browser_session())
+        else:
+            client = await stack.enter_async_context(
+                httpx.AsyncClient(
+                    timeout=REQUEST_TIMEOUT_SECONDS,
+                    follow_redirects=False,
+                )
+            )
+
         while current_url and pages_scraped < page_limit:
             normalized = validate_public_url(current_url)
             if normalized in visited_urls:
@@ -128,7 +139,7 @@ async def scrape_website(
             visited_urls.add(normalized)
 
             if render_js:
-                html, resolved_url, status_code = await fetch_rendered_html(normalized)
+                html, resolved_url, status_code = await browser_session.fetch_page(normalized)
             else:
                 html, resolved_url, status_code = await _fetch_safe_html(client, normalized)
 
