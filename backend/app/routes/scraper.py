@@ -4,6 +4,7 @@ import httpx
 from fastapi import APIRouter, HTTPException
 
 from app.schemas.scraper import ScrapeRequest, ScrapeResponse
+from app.services import history_store
 from app.services.dynamic_renderer import DynamicRenderUnavailableError
 from app.services.extractor import InvalidSelectorError
 from app.services.scraper_engine import (
@@ -19,7 +20,24 @@ router = APIRouter(
 )
 
 
-@router.post("/extract", response_model=ScrapeResponse)
+@router.post(
+    "/extract",
+    response_model=ScrapeResponse,
+    summary="Extract structured data from a URL",
+    description=(
+        "Validate a public HTTP(S) URL against SSRF rules, fetch static HTML via HTTPX "
+        "or render JavaScript via Playwright, optionally follow pagination links, and "
+        "return metadata, headings, resolved links/images, and custom CSS-selector items."
+    ),
+    responses={
+        400: {"description": "Invalid/SSRF-blocked URL, mismatched selectors, or invalid CSS syntax."},
+        413: {"description": "Upstream webpage exceeded the 2 MB response size cap."},
+        415: {"description": "Upstream response Content-Type is not HTML."},
+        501: {"description": "Playwright dynamic rendering requested but unavailable."},
+        502: {"description": "Target website returned an HTTP error or network failure."},
+        504: {"description": "Target website timed out."},
+    },
+)
 async def extract_data(request: ScrapeRequest):
     if bool(request.item_selector) != bool(request.fields):
         raise HTTPException(
@@ -36,6 +54,7 @@ async def extract_data(request: ScrapeRequest):
             max_pages=request.max_pages,
             render_js=request.render_js,
         )
+        history_store.save_history_entry(result, render_js=request.render_js)
         return {
             "success": True,
             "data": result,

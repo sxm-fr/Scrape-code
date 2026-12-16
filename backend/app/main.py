@@ -1,15 +1,28 @@
 """FastAPI application entrypoint."""
 
+from importlib.util import find_spec
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
-from app.core.config import APP_DESCRIPTION, APP_TITLE, APP_VERSION, CORS_ORIGINS
+from app.core.config import (
+    APP_DESCRIPTION,
+    APP_TITLE,
+    APP_VERSION,
+    CORS_ORIGINS,
+    OPENAPI_TAGS,
+)
+from app.routes.export import router as export_router
+from app.routes.history import router as history_router
 from app.routes.scraper import router as scraper_router
+from app.services.history_store import check_db_health
 
 app = FastAPI(
     title=APP_TITLE,
     description=APP_DESCRIPTION,
     version=APP_VERSION,
+    openapi_tags=OPENAPI_TAGS,
 )
 
 app.add_middleware(
@@ -20,19 +33,52 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-app.include_router(scraper_router, prefix="/api")
+# API v1 routes
+app.include_router(scraper_router, prefix="/api/v1")
+app.include_router(history_router, prefix="/api/v1")
+app.include_router(export_router, prefix="/api/v1")
+
+# Temporary legacy /api aliases (hidden from /docs schema)
+app.include_router(scraper_router, prefix="/api", include_in_schema=False)
+app.include_router(history_router, prefix="/api", include_in_schema=False)
+app.include_router(export_router, prefix="/api", include_in_schema=False)
 
 
-@app.get("/")
+@app.get("/", tags=["Health"], summary="API root")
 async def root():
     return {
         "message": "Welcome to ScrapeCode API",
+        "version": APP_VERSION,
         "status": "running",
+        "docs_url": "/docs",
     }
 
 
-@app.get("/health")
+@app.get(
+    "/health",
+    tags=["Health"],
+    summary="Readiness and dependency health check",
+    description="Check SQLite history database connectivity and core scraping dependencies.",
+    responses={
+        200: {"description": "All required services and dependencies are healthy."},
+        503: {"description": "Database or core scraping dependency check failed."},
+    },
+)
 async def health_check():
-    return {
-        "status": "healthy",
+    db_ok, db_detail = check_db_health()
+    dependencies = {
+        "httpx": find_spec("httpx") is not None,
+        "beautifulsoup4": find_spec("bs4") is not None,
+        "playwright": find_spec("playwright") is not None,
     }
+    core_ok = db_ok and dependencies["httpx"] and dependencies["beautifulsoup4"]
+
+    payload = {
+        "status": "healthy" if core_ok else "degraded",
+        "version": APP_VERSION,
+        "checks": {
+            "database": {"healthy": db_ok, "detail": db_detail},
+            "dependencies": dependencies,
+        },
+    }
+    return JSONResponse(status_code=200 if core_ok else 503, content=payload)
