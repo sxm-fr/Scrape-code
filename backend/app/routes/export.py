@@ -4,6 +4,7 @@ import csv
 import io
 import json
 import re
+from typing import Any
 
 from fastapi import APIRouter
 from fastapi.responses import Response
@@ -19,6 +20,13 @@ router = APIRouter(
 def _safe_filename(raw: str) -> str:
     cleaned = re.sub(r"[^a-zA-Z0-9._-]+", "-", raw.strip()).strip("-.")
     return cleaned or "scrape-export"
+
+
+def _normalize_csv_value(value: Any) -> Any:
+    """Convert nested values into JSON strings for readable CSV cells."""
+    if isinstance(value, (dict, list)):
+        return json.dumps(value, ensure_ascii=False)
+    return value
 
 
 @router.post(
@@ -51,14 +59,19 @@ async def export_csv(request: ExportRequest) -> Response:
                 seen.add(key)
                 fieldnames.append(key)
 
-    buffer = io.StringIO()
-    writer = csv.DictWriter(buffer, fieldnames=fieldnames, extrasaction="ignore")
-    writer.writeheader()
-    for record in request.records:
-        writer.writerow(record)
+    buffer = io.StringIO(newline="")
+    if fieldnames:
+        writer = csv.DictWriter(
+            buffer,
+            fieldnames=fieldnames,
+            extrasaction="ignore",
+        )
+        writer.writeheader()
+        for record in request.records:
+            writer.writerow({k: _normalize_csv_value(v) for k, v in record.items()})
 
     return Response(
-        content=buffer.getvalue(),
+        content="\ufeff" + buffer.getvalue(),
         media_type="text/csv; charset=utf-8",
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
