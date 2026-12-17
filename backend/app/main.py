@@ -5,6 +5,8 @@ from importlib.util import find_spec
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from slowapi import _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
 
 from app.core.config import (
     APP_DESCRIPTION,
@@ -13,6 +15,8 @@ from app.core.config import (
     CORS_ORIGINS,
     OPENAPI_TAGS,
 )
+from app.core.limiter import limiter
+from app.middleware.request_size_limit import RequestBodyLimitMiddleware
 from app.routes.export import router as export_router
 from app.routes.history import router as history_router
 from app.routes.scraper import router as scraper_router
@@ -25,6 +29,9 @@ app = FastAPI(
     openapi_tags=OPENAPI_TAGS,
 )
 
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=CORS_ORIGINS,
@@ -32,6 +39,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+app.add_middleware(RequestBodyLimitMiddleware, max_body_size=256 * 1024)
 
 # API v1 routes
 app.include_router(scraper_router, prefix="/api/v1")
