@@ -11,10 +11,15 @@ COPY requirements.txt ./requirements.txt
 RUN pip install --no-cache-dir --upgrade pip \
     && pip install --no-cache-dir -r requirements.txt
 
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libatomic1 \
+    && rm -rf /var/lib/apt/lists/*
+
 ARG INSTALL_PLAYWRIGHT=true
 RUN if [ "$INSTALL_PLAYWRIGHT" = "true" ]; then \
         python -m playwright install --with-deps chromium \
-        && chmod -R a+rX /ms-playwright; \
+        && chmod -R a+rX /ms-playwright \
+        && rm -rf /var/lib/apt/lists/*; \
     fi
 
 COPY app ./app
