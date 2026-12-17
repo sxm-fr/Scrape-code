@@ -1,0 +1,342 @@
+import fs from 'node:fs';
+import { expect, test } from '@playwright/test';
+
+async function resetBackendState(request) {
+  const res = await request.post('http://127.0.0.1:8001/__e2e__/reset');
+  expect(res.ok()).toBeTruthy();
+}
+
+async function openFreshApp(page, request) {
+  await resetBackendState(request);
+  await page.goto('/');
+  await page.evaluate(() => localStorage.clear());
+  await page.reload({ waitUntil: 'networkidle' });
+  await expect(page.locator('h1')).toContainText('Drop & Scrape');
+}
+
+async function fillSelectors(page, { itemSelector, fields = [], nextPageSelector = '', maxPages = 1 }) {
+  await page.getByTitle('Configure CSS Selectors & Pagination').click();
+  if (itemSelector !== undefined) {
+    await page.getByLabel('Item CSS selector').fill(itemSelector);
+  }
+  if (nextPageSelector) {
+    await page.getByLabel('Next page CSS selector').fill(nextPageSelector);
+  }
+  if (maxPages !== 1) {
+    await page.getByLabel('Max pages').fill(String(maxPages));
+  }
+  for (let i = 0; i < fields.length; i++) {
+    if (i > 0) {
+      await page.getByRole('button', { name: 'Add field' }).click();
+    }
+    await page.getByLabel(`Field name ${i + 1}`).fill(fields[i].name);
+    await page.getByLabel(`Field CSS selector ${i + 1}`).fill(fields[i].selector);
+  }
+}
+
+test('1. Successful scraping and rendering of extracted items', async ({ page, request }) => {
+  const pageErrors = [];
+  page.on('pageerror', (err) => pageErrors.push(err.message));
+
+  await openFreshApp(page, request);
+  await fillSelectors(page, {
+    itemSelector: 'article.product_pod',
+    fields: [
+      { name: 'title', selector: 'h3 a' },
+      { name: 'price', selector: '.price_color' },
+    ],
+  });
+
+  await page.getByLabel('Target URL').fill('https://fixture.books.test/');
+  await page.getByRole('button', { name: 'Fetch' }).click();
+
+  const feed = page.locator('#session-feed');
+  await expect(feed.getByText('HTTP 200')).toBeVisible();
+  await expect(feed.getByText('2 extracted items')).toBeVisible();
+  await expect(feed).toContainText('A Light in the Attic');
+  await expect(feed).toContainText('Tipping the Velvet');
+  expect(pageErrors).toEqual([]);
+});
+
+test('2. Invalid URL validation shows inline error without hitting backend', async ({ page, request }) => {
+  await openFreshApp(page, request);
+
+  let backendCalled = false;
+  await page.route('**/api/v1/scraper/extract', (route) => {
+    backendCalled = true;
+    route.continue();
+  });
+
+  await page.getByLabel('Target URL').fill('not a valid url');
+  await page.getByRole('button', { name: 'Fetch' }).click();
+
+  await expect(page.getByText('URLs cannot contain spaces.')).toBeVisible();
+  expect(backendCalled).toBe(false);
+
+  await page.getByLabel('Target URL').fill('invalidhost');
+  await page.getByRole('button', { name: 'Fetch' }).click();
+  await expect(page.getByText('Enter a valid domain (e.g. https://example.com).')).toBeVisible();
+  expect(backendCalled).toBe(false);
+});
+
+test('3. Missing or mismatched CSS selectors display inline validation error', async ({ page, request }) => {
+  await openFreshApp(page, request);
+
+  await fillSelectors(page, {
+    itemSelector: 'article.product_pod',
+    fields: [],
+  });
+  await page.getByLabel('Target URL').fill('https://fixture.books.test/');
+  await page.getByRole('button', { name: 'Fetch' }).click();
+
+  await expect(
+    page.getByText('Provide both an Item Selector and at least one Custom Field (or leave both empty).')
+  ).toBeVisible();
+
+  // Also test partial field row (name without selector)
+  await page.getByLabel('Field name 1').fill('title');
+  await page.getByRole('button', { name: 'Fetch' }).click();
+  await expect(
+    page.getByText('Each custom field row needs both a field name and a CSS selector.')
+  ).toBeVisible();
+});
+
+test('4. Loading state and duplicate-submit prevention', async ({ page, request }) => {
+  await openFreshApp(page, request);
+
+  let extractRequests = 0;
+  let releaseResponse;
+  const responseGate = new Promise((resolve) => {
+    releaseResponse = resolve;
+  });
+
+  await page.route('**/api/v1/scraper/extract', async (route) => {
+    extractRequests += 1;
+    await responseGate;
+    await route.continue();
+  });
+
+  await page.getByLabel('Target URL').fill('https://fixture.books.test/');
+  const submitBtn = page.locator('button[type="submit"]');
+  await submitBtn.click();
+
+  // Loading spinner visible and submit button disabled while request is in flight
+  await expect(page.getByText('Fetching & extracting data...')).toBeVisible();
+  await expect(submitBtn).toBeDisabled();
+
+  // Force an attempt to submit the form again via Enter while loading
+  await page.getByLabel('Target URL').press('Enter');
+  expect(extractRequests).toBe(1);
+
+  releaseResponse();
+  await expect(page.locator('#session-feed').getByText('HTTP 200')).toBeVisible();
+  expect(extractRequests).toBe(1);
+});
+
+test('5. Backend unavailable / network failure displays clean error', async ({ page, request }) => {
+  const pageErrors = [];
+  page.on('pageerror', (err) => pageErrors.push(err.message));
+
+  await openFreshApp(page, request);
+  await page.route('**/api/v1/scraper/extract', (route) => route.abort('failed'));
+
+  await page.getByLabel('Target URL').fill('https://fixture.books.test/');
+  await page.getByRole('button', { name: 'Fetch' }).click();
+
+  await expect(page.locator('#session-feed').locator('.bg-red-950\\/30')).toBeVisible();
+  await expect(page.locator('h1')).toContainText('Drop & Scrape');
+  expect(pageErrors).toEqual([]);
+});
+
+test('6. HTTP 429 rate-limit error display', async ({ page, request }) => {
+  await openFreshApp(page, request);
+
+  // Exhaust the real 10/minute SlowAPI bucket
+  for (let i = 0; i < 10; i++) {
+    const res = await request.post('/api/v1/scraper/extract', {
+      data: { url: 'https://fixture.empty.test/' },
+    });
+    expect(res.status()).toBe(200);
+  }
+
+  await page.getByLabel('Target URL').fill('https://fixture.books.test/');
+  await page.getByRole('button', { name: 'Fetch' }).click();
+
+  await expect(page.getByText(/Rate limit exceeded: 10 per 1 minute/i)).toBeVisible();
+});
+
+test('7. Scraping warnings display', async ({ page, request }) => {
+  await openFreshApp(page, request);
+
+  await fillSelectors(page, {
+    itemSelector: 'article.product_pod',
+    fields: [{ name: 'missing', selector: '.nonexistent' }],
+    nextPageSelector: 'li.next a',
+    maxPages: 2,
+  });
+
+  await page.getByLabel('Target URL').fill('https://fixture.warnings.test/');
+  await page.getByRole('button', { name: 'Fetch' }).click();
+
+  const feed = page.locator('#session-feed');
+  await expect(feed.getByText('Warnings', { exact: true })).toBeVisible();
+  await expect(feed).toContainText("Fields did not match inside any 'article.product_pod' container.");
+  await expect(feed).toContainText("Pagination stopped: no element matched 'li.next a'.");
+});
+
+test('8. CSV and JSON export downloads', async ({ page, request }) => {
+  await openFreshApp(page, request);
+
+  await fillSelectors(page, {
+    itemSelector: 'article.product_pod',
+    fields: [
+      { name: 'title', selector: 'h3 a' },
+      { name: 'price', selector: '.price_color' },
+    ],
+  });
+
+  await page.getByLabel('Target URL').fill('https://fixture.books.test/');
+  await page.getByRole('button', { name: 'Fetch' }).click();
+  await expect(page.getByText('2 extracted items')).toBeVisible();
+
+  const [csvDownload] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByTitle('Export CSV').first().click(),
+  ]);
+  expect(csvDownload.suggestedFilename()).toBe('fixture.books.test.csv');
+  const csvPath = await csvDownload.path();
+  const csvContent = fs.readFileSync(csvPath, 'utf-8').replace(/^\uFEFF/, '');
+  expect(csvContent).toContain('title,price');
+  expect(csvContent).toContain('A Light in the Attic');
+
+  const [jsonDownload] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByTitle('Export JSON').first().click(),
+  ]);
+  expect(jsonDownload.suggestedFilename()).toBe('fixture.books.test.json');
+  const jsonPath = await jsonDownload.path();
+  const parsedJson = JSON.parse(fs.readFileSync(jsonPath, 'utf-8'));
+  expect(parsedJson).toHaveLength(2);
+  expect(parsedJson[0].title).toBe('A Light in the Attic');
+});
+
+test('9 & 10. History persistence after reload and item hydration on select', async ({ page, request }) => {
+  await openFreshApp(page, request);
+
+  await fillSelectors(page, {
+    itemSelector: 'article.product_pod',
+    fields: [{ name: 'title', selector: 'h3 a' }],
+  });
+
+  await page.getByLabel('Target URL').fill('https://fixture.books.test/');
+  await page.getByRole('button', { name: 'Fetch' }).click();
+  await expect(page.getByText('2 extracted items')).toBeVisible();
+
+  // Clear localStorage so reload must hydrate strictly from FastAPI SQLite history
+  await page.evaluate(() => localStorage.clear());
+  await page.reload({ waitUntil: 'networkidle' });
+
+  const sidebar = page.locator('aside');
+  await expect(sidebar).toContainText('Recent URLs (1)');
+  await expect(sidebar).toContainText('fixture.books.test');
+
+  // Before clicking, the card only has the summary placeholder
+  await expect(page.locator('#session-feed')).toContainText('click in History to load full JSON');
+
+  // Selecting the history item triggers GET /api/v1/history/{id} and hydrates full scrapeData
+  await sidebar.getByText('fixture.books.test').first().click();
+  await expect(page.locator('#session-feed').getByText('2 extracted items')).toBeVisible();
+  await expect(page.locator('#session-feed')).toContainText('A Light in the Attic');
+});
+
+test('11. Clear-history confirmation modal and backend cleanup', async ({ page, request }) => {
+  await openFreshApp(page, request);
+
+  await page.getByLabel('Target URL').fill('https://fixture.books.test/');
+  await page.getByRole('button', { name: 'Fetch' }).click();
+  await expect(page.locator('#session-feed').getByText('HTTP 200')).toBeVisible();
+
+  // Cancel preserves history
+  await page.getByTitle('Clear history').click();
+  await expect(page.getByRole('dialog')).toContainText('Clear history?');
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await expect(page.locator('aside')).toContainText('1 query saved');
+
+  // Confirm clears both UI and SQLite backend
+  await page.getByTitle('Clear history').click();
+  await page.getByRole('button', { name: 'Clear History' }).click();
+  await expect(page.locator('aside')).toContainText('0 queries saved');
+  await expect(page.locator('aside')).toContainText('No queries yet');
+
+  await page.reload({ waitUntil: 'networkidle' });
+  await expect(page.locator('aside')).toContainText('0 queries saved');
+});
+
+test('12. SSRF rejection displays error cleanly without uncaught JS errors', async ({ page, request }) => {
+  const pageErrors = [];
+  page.on('pageerror', (err) => pageErrors.push(err.message));
+
+  await openFreshApp(page, request);
+  await page.getByLabel('Target URL').fill('http://127.0.0.1/');
+  await page.getByRole('button', { name: 'Fetch' }).click();
+
+  await expect(
+    page.getByText('Access to private or reserved network addresses is blocked.')
+  ).toBeVisible();
+  await expect(page.locator('h1')).toContainText('Drop & Scrape');
+  expect(pageErrors).toEqual([]);
+});
+
+test('13. JS-render toggle and pagination options are submitted accurately', async ({ page, request }) => {
+  await openFreshApp(page, request);
+
+  let capturedBody = null;
+  await page.route('**/api/v1/scraper/extract', async (route) => {
+    capturedBody = route.request().postDataJSON();
+    await route.continue();
+  });
+
+  await page.getByTitle('Toggle Playwright Headless JS Rendering').click();
+  await fillSelectors(page, {
+    itemSelector: 'article.product_pod',
+    fields: [{ name: 'title', selector: 'h3 a' }],
+    nextPageSelector: 'li.next a',
+    maxPages: 2,
+  });
+
+  await page.getByLabel('Target URL').fill('https://fixture.js.test/');
+  await page.getByRole('button', { name: 'Fetch' }).click();
+
+  const feed = page.locator('#session-feed');
+  await expect(feed.getByText('JS RENDER')).toBeVisible();
+  await expect(feed.getByText('2 PAGES')).toBeVisible();
+  await expect(feed).toContainText('Dynamic Item 1');
+  await expect(feed).toContainText('Dynamic Item 2');
+
+  expect(capturedBody).toEqual({
+    url: 'https://fixture.js.test/',
+    item_selector: 'article.product_pod',
+    fields: { title: 'h3 a' },
+    next_page_selector: 'li.next a',
+    max_pages: 2,
+    render_js: true,
+  });
+});
+
+test('14. Empty extraction results render cleanly without crashing', async ({ page, request }) => {
+  await openFreshApp(page, request);
+
+  await fillSelectors(page, {
+    itemSelector: 'article.product_pod',
+    fields: [{ name: 'title', selector: 'h3 a' }],
+  });
+
+  await page.getByLabel('Target URL').fill('https://fixture.empty.test/');
+  await page.getByRole('button', { name: 'Fetch' }).click();
+
+  const feed = page.locator('#session-feed');
+  await expect(feed.getByText('HTTP 200')).toBeVisible();
+  await expect(feed).toContainText('Empty Fixture');
+  await expect(feed).toContainText('"custom_items": []');
+  await expect(feed).toContainText("No containers matched item_selector 'article.product_pod'.");
+});
