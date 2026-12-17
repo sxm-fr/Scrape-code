@@ -6,6 +6,10 @@ from pydantic import BaseModel, ConfigDict, Field, HttpUrl, field_validator
 
 from app.core.config import MAX_PAGINATION_PAGES
 
+MAX_SELECTOR_LENGTH = 512
+MAX_CUSTOM_FIELDS = 25
+MAX_FIELD_NAME_LENGTH = 64
+
 
 class ScrapeRequest(BaseModel):
     model_config = ConfigDict(
@@ -32,14 +36,17 @@ class ScrapeRequest(BaseModel):
     url: HttpUrl
     fields: dict[str, str] | None = Field(
         default=None,
+        max_length=MAX_CUSTOM_FIELDS,
         description="Map of field_name -> CSS selector (optionally 'selector @attr').",
     )
     item_selector: str | None = Field(
         default=None,
+        max_length=MAX_SELECTOR_LENGTH,
         description="Optional repeating container CSS selector for structured item extraction.",
     )
     next_page_selector: str | None = Field(
         default=None,
+        max_length=MAX_SELECTOR_LENGTH,
         description="Optional CSS selector for the next-page link to paginate.",
     )
     max_pages: int = Field(
@@ -61,6 +68,10 @@ class ScrapeRequest(BaseModel):
         cleaned = value.strip()
         if not cleaned:
             raise ValueError("Selector cannot be empty or whitespace-only.")
+        if len(cleaned) > MAX_SELECTOR_LENGTH:
+            raise ValueError(
+                f"Selector cannot exceed {MAX_SELECTOR_LENGTH} characters."
+            )
         return cleaned
 
     @field_validator("fields")
@@ -70,6 +81,10 @@ class ScrapeRequest(BaseModel):
             return None
         if not value:
             raise ValueError("fields cannot be empty.")
+        if len(value) > MAX_CUSTOM_FIELDS:
+            raise ValueError(
+                f"Cannot specify more than {MAX_CUSTOM_FIELDS} custom fields."
+            )
 
         cleaned: dict[str, str] = {}
         for raw_name, raw_selector in value.items():
@@ -77,8 +92,16 @@ class ScrapeRequest(BaseModel):
             selector = raw_selector.strip()
             if not name:
                 raise ValueError("Field name cannot be empty or whitespace-only.")
+            if len(name) > MAX_FIELD_NAME_LENGTH:
+                raise ValueError(
+                    f"Field name '{name[:20]}...' cannot exceed {MAX_FIELD_NAME_LENGTH} characters."
+                )
             if not selector:
                 raise ValueError(f"Selector for field '{name}' cannot be empty or whitespace-only.")
+            if len(selector) > MAX_SELECTOR_LENGTH:
+                raise ValueError(
+                    f"Selector for field '{name}' cannot exceed {MAX_SELECTOR_LENGTH} characters."
+                )
             cleaned[name] = selector
         return cleaned
 
