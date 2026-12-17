@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: scrapeflow-api
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /health
+    envVars:
+      - key: CORS_ORIGINS
+        value: https://scrape-code-ebon.vercel.app
+      - key: PUBLIC_DEMO_MODE
+        value: "true"
+      # Keep false unless running on >=1 GB RAM with egress filtering blocking private/metadata IPs.
+      - key: ENABLE_DYNAMIC_RENDERING
+        value: "false"
+      - key: HISTORY_DB_PATH
+        value: /tmp/scrape_history.db
+      # Set to your reverse proxy CIDR/IP list if using X-Forwarded-For rate limiting:
+      - key: TRUSTED_PROXY_IPS
+        value: ""

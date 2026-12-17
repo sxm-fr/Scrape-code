@@ -22,6 +22,14 @@ async function parseErrorDetail(response) {
   } catch {
     // Ignore non-JSON error body
   }
+  if (
+    response.status === 404 &&
+    API_BASE === '/api/v1' &&
+    typeof window !== 'undefined' &&
+    window.location.hostname.endsWith('.vercel.app')
+  ) {
+    return 'Backend API is not configured. Set VITE_API_BASE_URL in Vercel and redeploy.';
+  }
   return `Request failed with HTTP ${response.status}`;
 }
 

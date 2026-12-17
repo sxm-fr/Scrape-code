@@ -1,16 +1,27 @@
 import fs from 'node:fs';
 import { expect, test } from '@playwright/test';
 
+test.beforeEach(async ({ page }) => {
+  await page.route(/^https:\/\/fonts\.(googleapis|gstatic)\.com\//, (route) => route.abort());
+});
+
 async function resetBackendState(request) {
   const res = await request.post('http://127.0.0.1:8001/__e2e__/reset');
   expect(res.ok()).toBeTruthy();
 }
 
+async function reloadWithHistorySync(page) {
+  await Promise.all([
+    page.waitForResponse((res) => res.url().includes('/api/v1/history')),
+    page.reload({ waitUntil: 'domcontentloaded' }),
+  ]);
+}
+
 async function openFreshApp(page, request) {
   await resetBackendState(request);
-  await page.goto('/');
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
   await page.evaluate(() => localStorage.clear());
-  await page.reload({ waitUntil: 'networkidle' });
+  await reloadWithHistorySync(page);
   await expect(page.locator('h1')).toContainText('Drop & Scrape');
 }
 
@@ -234,7 +245,7 @@ test('9 & 10. History persistence after reload and item hydration on select', as
 
   // Clear localStorage so reload must hydrate strictly from FastAPI SQLite history
   await page.evaluate(() => localStorage.clear());
-  await page.reload({ waitUntil: 'networkidle' });
+  await reloadWithHistorySync(page);
 
   const sidebar = page.locator('aside');
   await expect(sidebar).toContainText('Recent URLs (1)');
@@ -268,7 +279,7 @@ test('11. Clear-history confirmation modal and backend cleanup', async ({ page, 
   await expect(page.locator('aside')).toContainText('0 queries saved');
   await expect(page.locator('aside')).toContainText('No queries yet');
 
-  await page.reload({ waitUntil: 'networkidle' });
+  await reloadWithHistorySync(page);
   await expect(page.locator('aside')).toContainText('0 queries saved');
 });
 
@@ -431,9 +442,9 @@ test('17. Public demo mode disables shared server history gracefully without bre
     })
   );
 
-  await page.goto('/');
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
   await page.evaluate(() => localStorage.clear());
-  await page.reload({ waitUntil: 'networkidle' });
+  await reloadWithHistorySync(page);
 
   const sidebar = page.getByRole('complementary', { name: 'Prompt history sidebar' });
   await expect(sidebar).toContainText('PUBLIC DEMO • BROWSER ONLY');
