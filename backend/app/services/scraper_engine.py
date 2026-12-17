@@ -14,12 +14,18 @@ from app.core.config import (
     MAX_PAGINATION_PAGES,
     MAX_REDIRECTS,
     MAX_RESPONSE_BYTES,
+    MAX_TOTAL_FIELD_VALUES,
+    MAX_TOTAL_HEADINGS_PER_TYPE,
+    MAX_TOTAL_IMAGES,
+    MAX_TOTAL_ITEMS,
+    MAX_TOTAL_LINKS,
     REQUEST_TIMEOUT_SECONDS,
     USER_AGENT,
 )
 from app.core.exceptions import ResponseTooLargeError, UnsupportedContentTypeError
 from app.services.dynamic_renderer import open_browser_session
 from app.services.extractor import (
+    add_warning,
     extract_custom_fields,
     extract_items,
     extract_next_page_url,
@@ -197,7 +203,7 @@ async def scrape_website(
                 html, resolved_url, status_code = await _fetch_safe_html(client, normalized)
 
             soup = BeautifulSoup(html, "html.parser")
-            standard = extract_standard_data(soup, resolved_url)
+            standard = extract_standard_data(soup, resolved_url, warnings)
 
             if pages_scraped == 0:
                 first_url = resolved_url
@@ -206,20 +212,59 @@ async def scrape_website(
                 first_description = standard["description"]
 
             for level in ("h1", "h2", "h3"):
-                all_headings[level].extend(standard["headings"][level])
-            all_links.extend(standard["links"])
-            all_images.extend(standard["images"])
+                incoming_h = standard["headings"][level]
+                remaining_h = MAX_TOTAL_HEADINGS_PER_TYPE - len(all_headings[level])
+                if len(incoming_h) > remaining_h:
+                    add_warning(
+                        warnings,
+                        f"Total <{level}> headings capped at {MAX_TOTAL_HEADINGS_PER_TYPE} across pages.",
+                    )
+                if remaining_h > 0:
+                    all_headings[level].extend(incoming_h[:remaining_h])
+
+            remaining_links = MAX_TOTAL_LINKS - len(all_links)
+            if len(standard["links"]) > remaining_links:
+                add_warning(
+                    warnings,
+                    f"Total links capped at {MAX_TOTAL_LINKS} across pages.",
+                )
+            if remaining_links > 0:
+                all_links.extend(standard["links"][:remaining_links])
+
+            remaining_images = MAX_TOTAL_IMAGES - len(all_images)
+            if len(standard["images"]) > remaining_images:
+                add_warning(
+                    warnings,
+                    f"Total images capped at {MAX_TOTAL_IMAGES} across pages.",
+                )
+            if remaining_images > 0:
+                all_images.extend(standard["images"][:remaining_images])
 
             if fields:
                 if item_selector and item_selector.strip():
-                    all_items.extend(
-                        extract_items(soup, item_selector, fields, resolved_url, warnings)
+                    remaining_items = MAX_TOTAL_ITEMS - len(all_items)
+                    page_items = extract_items(
+                        soup, item_selector, fields, resolved_url, warnings
                     )
+                    if len(page_items) > remaining_items:
+                        add_warning(
+                            warnings,
+                            f"Total extracted items capped at {MAX_TOTAL_ITEMS} across pages.",
+                        )
+                    if remaining_items > 0:
+                        all_items.extend(page_items[:remaining_items])
                 else:
                     page_fields = extract_custom_fields(soup, fields, resolved_url, warnings)
                     for key, vals in page_fields.items():
                         if isinstance(vals, list):
-                            merged_custom_fields[key].extend(vals)
+                            remaining_vals = MAX_TOTAL_FIELD_VALUES - len(merged_custom_fields[key])
+                            if len(vals) > remaining_vals:
+                                add_warning(
+                                    warnings,
+                                    f"Total values for field '{key}' capped at {MAX_TOTAL_FIELD_VALUES} across pages.",
+                                )
+                            if remaining_vals > 0:
+                                merged_custom_fields[key].extend(vals[:remaining_vals])
 
             pages_scraped += 1
 

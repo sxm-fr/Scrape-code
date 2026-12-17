@@ -5,19 +5,27 @@ import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
 
-from app.core.config import HISTORY_DB_PATH
+from app.core import config
+
+HISTORY_DB_PATH = config.HISTORY_DB_PATH
 
 
-def _connect(db_path: Path = HISTORY_DB_PATH) -> sqlite3.Connection:
-    conn = sqlite3.connect(str(db_path), timeout=5.0)
+def _resolve_db_path(db_path: Path | None) -> Path:
+    return db_path if db_path is not None else HISTORY_DB_PATH
+
+
+def _connect(db_path: Path | None = None) -> sqlite3.Connection:
+    resolved = _resolve_db_path(db_path)
+    conn = sqlite3.connect(str(resolved), timeout=5.0)
     conn.row_factory = sqlite3.Row
     return conn
 
 
-def init_db(db_path: Path = HISTORY_DB_PATH) -> None:
+def init_db(db_path: Path | None = None) -> None:
     """Create the scrape_history table if it does not already exist."""
-    db_path.parent.mkdir(parents=True, exist_ok=True)
-    with _connect(db_path) as conn:
+    resolved = _resolve_db_path(db_path)
+    resolved.parent.mkdir(parents=True, exist_ok=True)
+    with _connect(resolved) as conn:
         conn.execute(
             """
             CREATE TABLE IF NOT EXISTS scrape_history (
@@ -36,11 +44,12 @@ def init_db(db_path: Path = HISTORY_DB_PATH) -> None:
         conn.commit()
 
 
-def check_db_health(db_path: Path = HISTORY_DB_PATH) -> tuple[bool, str]:
+def check_db_health(db_path: Path | None = None) -> tuple[bool, str]:
     """Verify database connectivity by running a lightweight SELECT 1 query."""
     try:
-        init_db(db_path)
-        with _connect(db_path) as conn:
+        resolved = _resolve_db_path(db_path)
+        init_db(resolved)
+        with _connect(resolved) as conn:
             conn.execute("SELECT 1").fetchone()
         return True, "ok"
     except sqlite3.Error as exc:
@@ -51,12 +60,13 @@ def save_history_entry(
     result: dict,
     *,
     render_js: bool = False,
-    db_path: Path = HISTORY_DB_PATH,
+    db_path: Path | None = None,
 ) -> int:
     """Persist a completed scrape result and return its row ID."""
-    init_db(db_path)
+    resolved = _resolve_db_path(db_path)
+    init_db(resolved)
     created_at = datetime.now(timezone.utc).isoformat()
-    with _connect(db_path) as conn:
+    with _connect(resolved) as conn:
         cursor = conn.execute(
             """
             INSERT INTO scrape_history (
@@ -80,10 +90,11 @@ def save_history_entry(
         return int(cursor.lastrowid)
 
 
-def list_history(limit: int = 25, db_path: Path = HISTORY_DB_PATH) -> list[dict]:
+def list_history(limit: int = 25, db_path: Path | None = None) -> list[dict]:
     """Return recent scrape history summaries ordered newest first."""
-    init_db(db_path)
-    with _connect(db_path) as conn:
+    resolved = _resolve_db_path(db_path)
+    init_db(resolved)
+    with _connect(resolved) as conn:
         rows = conn.execute(
             """
             SELECT id, url, title, status_code, pages_scraped, total_links, render_js, created_at
@@ -109,10 +120,11 @@ def list_history(limit: int = 25, db_path: Path = HISTORY_DB_PATH) -> list[dict]
     ]
 
 
-def get_history_entry(entry_id: int, db_path: Path = HISTORY_DB_PATH) -> dict | None:
+def get_history_entry(entry_id: int, db_path: Path | None = None) -> dict | None:
     """Return a single full history entry (including parsed data) by ID."""
-    init_db(db_path)
-    with _connect(db_path) as conn:
+    resolved = _resolve_db_path(db_path)
+    init_db(resolved)
+    with _connect(resolved) as conn:
         row = conn.execute(
             "SELECT * FROM scrape_history WHERE id = ?",
             (entry_id,),
@@ -134,19 +146,21 @@ def get_history_entry(entry_id: int, db_path: Path = HISTORY_DB_PATH) -> dict | 
     }
 
 
-def delete_history_entry(entry_id: int, db_path: Path = HISTORY_DB_PATH) -> bool:
+def delete_history_entry(entry_id: int, db_path: Path | None = None) -> bool:
     """Delete one history entry by ID; returns True if a row was removed."""
-    init_db(db_path)
-    with _connect(db_path) as conn:
+    resolved = _resolve_db_path(db_path)
+    init_db(resolved)
+    with _connect(resolved) as conn:
         cursor = conn.execute("DELETE FROM scrape_history WHERE id = ?", (entry_id,))
         conn.commit()
         return cursor.rowcount > 0
 
 
-def clear_history(db_path: Path = HISTORY_DB_PATH) -> int:
+def clear_history(db_path: Path | None = None) -> int:
     """Delete all history entries and return the number of rows removed."""
-    init_db(db_path)
-    with _connect(db_path) as conn:
+    resolved = _resolve_db_path(db_path)
+    init_db(resolved)
+    with _connect(resolved) as conn:
         cursor = conn.execute("DELETE FROM scrape_history")
         conn.commit()
         return int(cursor.rowcount)

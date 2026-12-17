@@ -7,6 +7,8 @@ import httpx
 
 from app.core.config import (
     ALLOWED_CONTENT_TYPES,
+    MAX_BROWSER_REQUESTS,
+    MAX_BROWSER_TOTAL_BYTES,
     MAX_RESPONSE_BYTES,
     PLAYWRIGHT_TIMEOUT_MS,
     USER_AGENT,
@@ -25,32 +27,62 @@ class DynamicBrowserSession:
     def __init__(self, context, timeout_error_cls):
         self._context = context
         self._timeout_error_cls = timeout_error_cls
+        self._request_count = 0
+        self._total_browser_bytes = 0
 
     async def fetch_page(self, url: str) -> tuple[str, str, int]:
         """Render one URL in a fresh page on the shared browser context."""
         safe_url = await asyncio.to_thread(validate_public_url, url)
         page = None
         oversized_error: ResponseTooLargeError | None = None
+        blocked_resource_types = {"media", "font"}
 
         async def _guard_route(route):
-            req_url = route.request.url
+            req = route.request
+            if not req.is_navigation_request() and req.resource_type in blocked_resource_types:
+                await route.abort()
+                return
+
+            self._request_count += 1
+            if self._request_count > MAX_BROWSER_REQUESTS:
+                await route.abort()
+                return
+
             try:
-                await asyncio.to_thread(validate_public_url, req_url)
+                await asyncio.to_thread(validate_public_url, req.url)
                 await route.continue_()
             except (UnsafeUrlError, ValueError):
                 await route.abort()
 
-        def _check_response_size(res):
+        async def _check_response_size(res):
             nonlocal oversized_error
+            if oversized_error is not None:
+                return
+
             content_length = res.headers.get("content-length")
-            if (
-                content_length
-                and content_length.isdigit()
-                and int(content_length) > MAX_RESPONSE_BYTES
-                and res.request.is_navigation_request()
-            ):
+            size: int | None = None
+            if content_length and content_length.isdigit():
+                size = int(content_length)
+                if size > MAX_RESPONSE_BYTES and res.request.is_navigation_request():
+                    oversized_error = ResponseTooLargeError(
+                        f"Rendered page size ({size} bytes) exceeds {MAX_RESPONSE_BYTES} byte limit."
+                    )
+                    return
+
+            if size is None:
+                try:
+                    size = len(await res.body())
+                except Exception:
+                    size = 0
+
+            self._total_browser_bytes += size
+            if res.request.is_navigation_request() and size > MAX_RESPONSE_BYTES:
                 oversized_error = ResponseTooLargeError(
-                    f"Rendered page size ({content_length} bytes) exceeds {MAX_RESPONSE_BYTES} byte limit."
+                    f"Rendered page size ({size} bytes) exceeds {MAX_RESPONSE_BYTES} byte limit."
+                )
+            elif self._total_browser_bytes > MAX_BROWSER_TOTAL_BYTES:
+                oversized_error = ResponseTooLargeError(
+                    f"Total browser network traffic ({self._total_browser_bytes} bytes) exceeds {MAX_BROWSER_TOTAL_BYTES} byte limit."
                 )
 
         try:
@@ -88,6 +120,9 @@ class DynamicBrowserSession:
             except self._timeout_error_cls:
                 pass
 
+            if oversized_error is not None:
+                raise oversized_error
+
             final_url = await asyncio.to_thread(validate_public_url, page.url)
             html = await page.content()
             if len(html.encode("utf-8")) > MAX_RESPONSE_BYTES:
@@ -115,10 +150,12 @@ async def open_browser_session():
     Launch a single headless Chromium browser and context for the duration of a
     scraping job, guaranteeing cleanup even if navigation or extraction fails.
 
-    Note: Application-level DNS validation and route interception mitigate
-    basic SSRF, but production deployments should run Playwright inside an
-    egress-filtered network/container that blocks private and metadata IPs
-    (RFC 1918, 169.254.0.0/16, ::1) to prevent browser DNS-rebinding attacks.
+    Note: Unlike the static HTTPX transport (which pins TCP connections to
+    validated IPs), Playwright's internal network stack resolves DNS
+    independently. Application-level route interception alone is NOT a complete
+    SSRF/DNS-rebinding defense—production deployments must run Playwright inside
+    an egress-filtered network/container blocking private and metadata IPs
+    (RFC 1918, 169.254.0.0/16, ::1).
     """
     try:
         from playwright.async_api import TimeoutError as PlaywrightTimeoutError
