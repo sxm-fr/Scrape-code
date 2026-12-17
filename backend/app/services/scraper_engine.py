@@ -1,10 +1,13 @@
 """Web scraping service orchestrating fetching, pagination, and extraction."""
 
+import asyncio
 from contextlib import AsyncExitStack
 from urllib.parse import urljoin
 
+import httpcore
 import httpx
 from bs4 import BeautifulSoup
+from httpcore._backends.auto import AutoBackend
 
 from app.core.config import (
     ALLOWED_CONTENT_TYPES,
@@ -22,7 +25,56 @@ from app.services.extractor import (
     extract_next_page_url,
     extract_standard_data,
 )
-from app.utils.security import validate_public_url
+from app.utils.security import resolve_and_validate_ips, validate_public_url
+
+
+class _SSRFSafeNetworkBackend(httpcore.AsyncNetworkBackend):
+    """
+    Pin TCP connections to DNS-validated public IPs at connect time,
+    eliminating TOCTOU / DNS-rebinding windows between validation and connect.
+    """
+
+    def __init__(self) -> None:
+        self._inner = AutoBackend()
+
+    async def connect_tcp(
+        self,
+        host: str,
+        port: int,
+        timeout: float | None = None,
+        local_address: str | None = None,
+        socket_options=None,
+    ):
+        validated_ips = await asyncio.to_thread(resolve_and_validate_ips, host, port)
+        last_exc: Exception | None = None
+        for ip in validated_ips:
+            try:
+                return await self._inner.connect_tcp(
+                    ip,
+                    port,
+                    timeout=timeout,
+                    local_address=local_address,
+                    socket_options=socket_options,
+                )
+            except OSError as exc:
+                last_exc = exc
+        if last_exc is not None:
+            raise last_exc
+        raise ValueError(f"No reachable public IP for '{host}'.")
+
+    async def connect_unix_socket(self, path: str, timeout: float | None = None, socket_options=None):
+        raise ValueError("Unix socket connections are not allowed.")
+
+    async def sleep(self, seconds: float) -> None:
+        await self._inner.sleep(seconds)
+
+
+class _SSRFSafeAsyncTransport(httpx.AsyncHTTPTransport):
+    """HTTPX async transport backed by _SSRFSafeNetworkBackend."""
+
+    def __init__(self, **kwargs) -> None:
+        super().__init__(**kwargs)
+        self._pool._network_backend = _SSRFSafeNetworkBackend()
 
 
 async def _fetch_safe_html(client: httpx.AsyncClient, initial_url: str) -> tuple[str, str, int]:
@@ -128,6 +180,7 @@ async def scrape_website(
                 httpx.AsyncClient(
                     timeout=REQUEST_TIMEOUT_SECONDS,
                     follow_redirects=False,
+                    transport=_SSRFSafeAsyncTransport(),
                 )
             )
 

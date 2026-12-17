@@ -46,6 +46,36 @@ def _is_disallowed_ip(ip_str: str) -> bool:
     )
 
 
+def resolve_and_validate_ips(hostname: str, port: int | None = None) -> list[str]:
+    """
+    Resolve a hostname via DNS and verify every returned IP is public/global.
+    Returns the deduplicated list of validated IP strings.
+    """
+    clean_host = hostname.lower().rstrip(".")
+    if clean_host in BLOCKED_HOSTNAMES or clean_host.endswith(BLOCKED_SUFFIXES):
+        raise UnsafeUrlError("Access to local or internal hostnames is blocked.")
+
+    try:
+        addr_info = socket.getaddrinfo(clean_host, port, type=socket.SOCK_STREAM)
+    except socket.gaierror as exc:
+        raise ValueError(f"Could not resolve hostname '{clean_host}'.") from exc
+
+    if not addr_info:
+        raise ValueError(f"No DNS records found for '{clean_host}'.")
+
+    validated_ips: list[str] = []
+    seen: set[str] = set()
+    for entry in addr_info:
+        ip_str = entry[4][0].split("%")[0]
+        if _is_disallowed_ip(ip_str):
+            raise UnsafeUrlError("Access to private or reserved network addresses is blocked.")
+        if ip_str not in seen:
+            seen.add(ip_str)
+            validated_ips.append(ip_str)
+
+    return validated_ips
+
+
 def validate_public_url(url: str) -> str:
     """Validate HTTP(S) URL syntax and block private/internal SSRF targets."""
     parsed = urlparse(url.strip())
@@ -56,21 +86,5 @@ def validate_public_url(url: str) -> str:
     if parsed.username or parsed.password:
         raise UnsafeUrlError("URLs with embedded credentials are not allowed.")
 
-    hostname = parsed.hostname.lower().rstrip(".")
-    if hostname in BLOCKED_HOSTNAMES or hostname.endswith(BLOCKED_SUFFIXES):
-        raise UnsafeUrlError("Access to local or internal hostnames is blocked.")
-
-    try:
-        addr_info = socket.getaddrinfo(hostname, None)
-    except socket.gaierror as exc:
-        raise ValueError(f"Could not resolve hostname '{hostname}'.") from exc
-
-    if not addr_info:
-        raise ValueError(f"No DNS records found for '{hostname}'.")
-
-    for entry in addr_info:
-        ip_str = entry[4][0].split("%")[0]
-        if _is_disallowed_ip(ip_str):
-            raise UnsafeUrlError("Access to private or reserved network addresses is blocked.")
-
+    resolve_and_validate_ips(parsed.hostname, parsed.port)
     return parsed.geturl()
