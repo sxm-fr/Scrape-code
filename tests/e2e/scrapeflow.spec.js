@@ -340,3 +340,113 @@ test('14. Empty extraction results render cleanly without crashing', async ({ pa
   await expect(feed).toContainText('"custom_items": []');
   await expect(feed).toContainText("No containers matched item_selector 'article.product_pod'.");
 });
+
+test('15. Export failure handling displays error banner cleanly', async ({ page, request }) => {
+  const pageErrors = [];
+  page.on('pageerror', (err) => pageErrors.push(err.message));
+
+  await openFreshApp(page, request);
+  await fillSelectors(page, {
+    itemSelector: 'article.product_pod',
+    fields: [
+      { name: 'title', selector: 'h3 a' },
+      { name: 'price', selector: '.price_color' },
+    ],
+  });
+
+  await page.getByLabel('Target URL').fill('https://fixture.books.test/');
+  await page.getByRole('button', { name: 'Fetch' }).click();
+  const feed = page.locator('#session-feed');
+  await expect(feed.getByText('2 extracted items')).toBeVisible();
+
+  await page.route('**/api/v1/export/csv', (route) =>
+    route.fulfill({
+      status: 500,
+      contentType: 'application/json',
+      body: JSON.stringify({ detail: 'Simulated export server error' }),
+    })
+  );
+
+  await page.getByTitle('Export CSV').first().click();
+
+  const errorBanner = feed.locator('.bg-red-950\\/30');
+  await expect(errorBanner).toBeVisible();
+  await expect(errorBanner).toContainText('Simulated export server error');
+
+  // Page remains functional: scraped output stays intact and JSON export still succeeds
+  await expect(feed).toContainText('A Light in the Attic');
+  const [jsonDownload] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByTitle('Export JSON').first().click(),
+  ]);
+  expect(jsonDownload.suggestedFilename()).toBe('fixture.books.test.json');
+  await expect(errorBanner).toBeHidden();
+  expect(pageErrors).toEqual([]);
+});
+
+test('16. Mobile collapsed-sidebar toggle opens and closes History sidebar', async ({ page, request }) => {
+  const pageErrors = [];
+  page.on('pageerror', (err) => pageErrors.push(err.message));
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openFreshApp(page, request);
+
+  const sidebar = page.getByRole('complementary', { name: 'Prompt history sidebar' });
+  const openToggle = page.getByRole('button', { name: 'Open History Sidebar' });
+  const closeToggle = page.getByRole('button', { name: 'Collapse History Sidebar' });
+
+  // Starts collapsed on mobile viewport
+  await expect(openToggle).toBeVisible();
+  await expect(openToggle).toBeEnabled();
+  await expect(sidebar).toHaveClass(/-translate-x-full/);
+
+  // Open sidebar via floating toggle
+  await openToggle.click();
+  await expect(openToggle).toBeHidden();
+  await expect(sidebar).toHaveClass(/translate-x-0/);
+  await expect(sidebar).toBeInViewport();
+  await expect(closeToggle).toBeVisible();
+  await expect(closeToggle).toBeEnabled();
+
+  // Close sidebar via header collapse toggle
+  await closeToggle.click();
+  await expect(sidebar).toHaveClass(/-translate-x-full/);
+  await expect(openToggle).toBeVisible();
+  await expect(openToggle).toBeEnabled();
+  expect(pageErrors).toEqual([]);
+});
+
+test('17. Public demo mode disables shared server history gracefully without breaking UI', async ({ page, request }) => {
+  const pageErrors = [];
+  page.on('pageerror', (err) => pageErrors.push(err.message));
+
+  await resetBackendState(request);
+  await page.route('**/api/v1/history**', (route) =>
+    route.fulfill({
+      status: 403,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        detail: 'Shared scrape history is disabled in public demo mode.',
+      }),
+    })
+  );
+
+  await page.goto('/');
+  await page.evaluate(() => localStorage.clear());
+  await page.reload({ waitUntil: 'networkidle' });
+
+  const sidebar = page.getByRole('complementary', { name: 'Prompt history sidebar' });
+  await expect(sidebar).toContainText('PUBLIC DEMO • BROWSER ONLY');
+  await expect(sidebar).toContainText('Shared server history is disabled in public demo mode.');
+
+  await page.getByLabel('Target URL').fill('https://fixture.books.test/');
+  await page.getByRole('button', { name: 'Fetch' }).click();
+  await expect(page.locator('#session-feed').getByText('HTTP 200')).toBeVisible();
+  await expect(sidebar).toContainText('1 query saved');
+
+  // Local browser history clear still works cleanly
+  await page.getByTitle('Clear history').click();
+  await page.getByRole('button', { name: 'Clear History' }).click();
+  await expect(sidebar).toContainText('0 queries saved');
+  expect(pageErrors).toEqual([]);
+});

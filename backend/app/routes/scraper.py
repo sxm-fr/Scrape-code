@@ -3,6 +3,8 @@
 import httpx
 from fastapi import APIRouter, HTTPException, Request
 
+from app.core import config
+from app.core.exceptions import DynamicRenderDisabledError
 from app.core.limiter import limiter
 from app.schemas.scraper import ScrapeRequest, ScrapeResponse
 from app.services import history_store
@@ -37,6 +39,7 @@ router = APIRouter(
         429: {"description": "Rate limit exceeded (10 requests per minute)."},
         501: {"description": "Playwright dynamic rendering requested but unavailable."},
         502: {"description": "Target website returned an HTTP error or network failure."},
+        503: {"description": "Playwright dynamic rendering is disabled by configuration."},
         504: {"description": "Target website timed out."},
     },
 )
@@ -48,6 +51,12 @@ async def extract_data(request: Request, scrape_request: ScrapeRequest):
             detail="Provide both item_selector and fields.",
         )
 
+    if scrape_request.render_js and not config.ENABLE_DYNAMIC_RENDERING:
+        raise HTTPException(
+            status_code=503,
+            detail="Dynamic JavaScript rendering is disabled in this environment.",
+        )
+
     try:
         result = await scrape_website(
             str(scrape_request.url),
@@ -57,7 +66,8 @@ async def extract_data(request: Request, scrape_request: ScrapeRequest):
             max_pages=scrape_request.max_pages,
             render_js=scrape_request.render_js,
         )
-        history_store.save_history_entry(result, render_js=scrape_request.render_js)
+        if not config.PUBLIC_DEMO_MODE:
+            history_store.save_history_entry(result, render_js=scrape_request.render_js)
         return {
             "success": True,
             "data": result,
@@ -68,6 +78,8 @@ async def extract_data(request: Request, scrape_request: ScrapeRequest):
         raise HTTPException(status_code=413, detail=str(error)) from error
     except UnsupportedContentTypeError as error:
         raise HTTPException(status_code=415, detail=str(error)) from error
+    except DynamicRenderDisabledError as error:
+        raise HTTPException(status_code=503, detail=str(error)) from error
     except DynamicRenderUnavailableError as error:
         raise HTTPException(status_code=501, detail=str(error)) from error
     except (httpx.TimeoutException, TimeoutError) as error:

@@ -26,6 +26,7 @@ export default function HistorySidebar({
   onSelectMessage,
   onNewPrompt,
   onClearHistory,
+  sharedHistoryDisabled = false,
 }) {
   const [confirmClearOpen, setConfirmClearOpen] = useState(false);
 
@@ -178,7 +179,7 @@ export default function HistorySidebar({
         </div>
 
         {/* New Prompt CTA */}
-        <div className="px-4 pt-3 pb-2">
+        <div className="px-4 pt-3 pb-2 space-y-2">
           <button
             type="button"
             onClick={onNewPrompt}
@@ -187,6 +188,15 @@ export default function HistorySidebar({
             <Plus className="w-3.5 h-3.5 text-sky-400" />
             <span>New Prompt</span>
           </button>
+
+          {sharedHistoryDisabled && (
+            <div
+              role="status"
+              className="rounded-lg bg-zinc-900/70 border border-zinc-800/80 px-2.5 py-2 text-[10px] font-mono text-zinc-400 leading-relaxed"
+            >
+              Shared server history is disabled in public demo mode. Queries stay private to this browser.
+            </div>
+          )}
         </div>
 
         {/* React Bits BranchedMenu */}
@@ -210,7 +220,9 @@ export default function HistorySidebar({
 
         {/* Sidebar Footer */}
         <div className="px-4 py-3 border-t border-zinc-800/70 flex items-center justify-between">
-          <span className="text-[10px] font-mono text-zinc-600">LOCAL SESSION</span>
+          <span className="text-[10px] font-mono text-zinc-600">
+            {sharedHistoryDisabled ? 'PUBLIC DEMO • BROWSER ONLY' : 'LOCAL SESSION'}
+          </span>
           {messages.length > 0 && (
             <button
               type="button"

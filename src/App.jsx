@@ -5,6 +5,7 @@ import HistorySidebar from './components/HistorySidebar';
 import PromptBar from './components/PromptBar';
 import PromptFeed from './components/PromptFeed';
 import {
+  ApiError,
   clearBackendHistory,
   downloadExport,
   extractUrl,
@@ -48,13 +49,16 @@ export default function App() {
     typeof window !== 'undefined' ? window.innerWidth >= 1024 : true
   );
   const [isLoading, setIsLoading] = useState(false);
+  const [sharedHistoryDisabled, setSharedHistoryDisabled] = useState(false);
 
   // Sync persisted history from FastAPI backend on mount
   useEffect(() => {
     let cancelled = false;
     fetchHistory(25)
       .then((res) => {
-        if (cancelled || !Array.isArray(res?.items) || res.items.length === 0) return;
+        if (cancelled) return;
+        setSharedHistoryDisabled(false);
+        if (!Array.isArray(res?.items) || res.items.length === 0) return;
         setMessages((prev) => {
           const existingByHistoryId = new Map(
             prev.filter((m) => m.historyId).map((m) => [m.historyId, m])
@@ -66,8 +70,11 @@ export default function App() {
         });
         setActiveMessageId((prev) => prev || `history-${res.items[0].id}`);
       })
-      .catch(() => {
-        // Keep local cache if backend is temporarily offline
+      .catch((err) => {
+        if (!cancelled && err instanceof ApiError && err.status === 403) {
+          setSharedHistoryDisabled(true);
+        }
+        // Keep local cache if backend is temporarily offline or in public demo mode
       });
     return () => {
       cancelled = true;
@@ -111,11 +118,16 @@ export default function App() {
 
       const scrapeData = apiRes.data;
       let latestHistoryId = null;
-      try {
-        const hist = await fetchHistory(1);
-        latestHistoryId = hist?.items?.[0]?.id ?? null;
-      } catch {
-        // Non-fatal if history list refresh fails
+      if (!sharedHistoryDisabled) {
+        try {
+          const hist = await fetchHistory(1);
+          latestHistoryId = hist?.items?.[0]?.id ?? null;
+        } catch (err) {
+          if (err instanceof ApiError && err.status === 403) {
+            setSharedHistoryDisabled(true);
+          }
+          // Non-fatal if history list refresh fails
+        }
       }
 
       setMessages((prev) =>
@@ -183,10 +195,15 @@ export default function App() {
   };
 
   const handleClearHistory = async () => {
-    try {
-      await clearBackendHistory();
-    } catch {
-      // Clear local UI state even if backend is offline
+    if (!sharedHistoryDisabled) {
+      try {
+        await clearBackendHistory();
+      } catch (err) {
+        if (err instanceof ApiError && err.status === 403) {
+          setSharedHistoryDisabled(true);
+        }
+        // Clear local UI state even if backend is offline or in public demo mode
+      }
     }
     setMessages([]);
     setActiveMessageId('');
@@ -242,6 +259,7 @@ export default function App() {
         onSelectMessage={handleSelectHistory}
         onNewPrompt={handleNewPrompt}
         onClearHistory={handleClearHistory}
+        sharedHistoryDisabled={sharedHistoryDisabled}
       />
 
       {/* Main Content Area */}

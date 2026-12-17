@@ -1,5 +1,6 @@
 """FastAPI application entrypoint."""
 
+from contextlib import asynccontextmanager
 from importlib.util import find_spec
 
 from fastapi import FastAPI
@@ -12,6 +13,8 @@ from app.core.config import (
     APP_DESCRIPTION,
     APP_TITLE,
     APP_VERSION,
+    CORS_ALLOWED_HEADERS,
+    CORS_ALLOWED_METHODS,
     CORS_ORIGINS,
     OPENAPI_TAGS,
 )
@@ -20,13 +23,22 @@ from app.middleware.request_size_limit import RequestBodyLimitMiddleware
 from app.routes.export import router as export_router
 from app.routes.history import router as history_router
 from app.routes.scraper import router as scraper_router
-from app.services.history_store import check_db_health
+from app.services.history_store import check_db_health, init_db
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    """Initialize SQLite history schema once on application startup."""
+    init_db()
+    yield
+
 
 app = FastAPI(
     title=APP_TITLE,
     description=APP_DESCRIPTION,
     version=APP_VERSION,
     openapi_tags=OPENAPI_TAGS,
+    lifespan=lifespan,
 )
 
 app.state.limiter = limiter
@@ -35,9 +47,9 @@ app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=CORS_ORIGINS,
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_credentials=False,
+    allow_methods=CORS_ALLOWED_METHODS,
+    allow_headers=CORS_ALLOWED_HEADERS,
 )
 app.add_middleware(RequestBodyLimitMiddleware, max_body_size=256 * 1024)
 

@@ -7,3 +7,7 @@ class ResponseTooLargeError(Exception):
 
 class UnsupportedContentTypeError(Exception):
     """Raised when an upstream response is not HTML."""
+
+
+class DynamicRenderDisabledError(RuntimeError):
+    """Raised when Playwright dynamic rendering is disabled by configuration."""

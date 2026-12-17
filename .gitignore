@@ -29,6 +29,15 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 .env
+.env.*
+!.env.example
+*.pem
+*.key
 *.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3*
 test-results/
 playwright-report/
+.playwright/

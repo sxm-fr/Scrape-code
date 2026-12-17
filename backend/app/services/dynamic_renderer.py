@@ -5,6 +5,7 @@ from contextlib import asynccontextmanager
 
 import httpx
 
+from app.core import config
 from app.core.config import (
     ALLOWED_CONTENT_TYPES,
     MAX_BROWSER_REQUESTS,
@@ -13,7 +14,11 @@ from app.core.config import (
     PLAYWRIGHT_TIMEOUT_MS,
     USER_AGENT,
 )
-from app.core.exceptions import ResponseTooLargeError, UnsupportedContentTypeError
+from app.core.exceptions import (
+    DynamicRenderDisabledError,
+    ResponseTooLargeError,
+    UnsupportedContentTypeError,
+)
 from app.utils.security import UnsafeUrlError, validate_public_url
 
 
@@ -158,6 +163,10 @@ async def open_browser_session():
     (RFC 1918, 169.254.0.0/16, ::1).
     """
     try:
+        if not config.ENABLE_DYNAMIC_RENDERING:
+            raise DynamicRenderDisabledError(
+                "Dynamic JavaScript rendering is disabled in this environment."
+            )
         from playwright.async_api import TimeoutError as PlaywrightTimeoutError
         from playwright.async_api import async_playwright
     except ImportError as exc:

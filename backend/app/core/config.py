@@ -1,5 +1,6 @@
 """Centralized configuration for the ScrapeCode FastAPI backend."""
 
+import ipaddress
 import os
 from pathlib import Path
 
@@ -7,6 +8,45 @@ from dotenv import load_dotenv
 
 BACKEND_ROOT = Path(__file__).resolve().parents[2]
 load_dotenv(BACKEND_ROOT / ".env")
+
+
+def _parse_bool_env(name: str, *, default: bool) -> bool:
+    raw = os.getenv(name)
+    if raw is None or not raw.strip():
+        return default
+    normalized = raw.strip().lower()
+    if normalized in {"1", "true", "yes", "on"}:
+        return True
+    if normalized in {"0", "false", "no", "off"}:
+        return False
+    return default
+
+
+def _parse_int_env(name: str, *, default: int, minimum: int = 1) -> int:
+    raw = os.getenv(name)
+    if raw is None or not raw.strip():
+        return default
+    try:
+        return max(minimum, int(raw.strip()))
+    except ValueError:
+        return default
+
+
+def parse_trusted_proxy_networks(
+    raw: str,
+) -> tuple[ipaddress.IPv4Network | ipaddress.IPv6Network, ...]:
+    """Parse comma-separated IP addresses or CIDRs into immutable network objects."""
+    networks: list[ipaddress.IPv4Network | ipaddress.IPv6Network] = []
+    for item in raw.split(","):
+        token = item.strip()
+        if not token:
+            continue
+        try:
+            networks.append(ipaddress.ip_network(token, strict=False))
+        except ValueError:
+            continue
+    return tuple(networks)
+
 
 APP_TITLE = "ScrapeCode API"
 APP_DESCRIPTION = (
@@ -16,12 +56,20 @@ APP_DESCRIPTION = (
 )
 APP_VERSION = "1.2.0"
 
+# Deployment feature flags (local defaults preserve full development workflow)
+PUBLIC_DEMO_MODE = _parse_bool_env("PUBLIC_DEMO_MODE", default=False)
+ENABLE_DYNAMIC_RENDERING = _parse_bool_env("ENABLE_DYNAMIC_RENDERING", default=True)
+
 _DEFAULT_CORS_ORIGINS = "http://localhost:3000,http://127.0.0.1:3000"
 CORS_ORIGINS = [
     origin.strip().rstrip("/")
     for origin in os.getenv("CORS_ORIGINS", _DEFAULT_CORS_ORIGINS).split(",")
-    if origin.strip()
+    if origin.strip() and origin.strip() != "*"
 ]
+CORS_ALLOWED_METHODS = ["GET", "POST", "DELETE", "OPTIONS"]
+CORS_ALLOWED_HEADERS = ["Content-Type", "Accept"]
+
+TRUSTED_PROXY_NETWORKS = parse_trusted_proxy_networks(os.getenv("TRUSTED_PROXY_IPS", ""))
 
 OPENAPI_TAGS = [
     {
@@ -45,6 +93,7 @@ OPENAPI_TAGS = [
 HISTORY_DB_PATH = Path(
     os.getenv("HISTORY_DB_PATH", str(BACKEND_ROOT / "scrape_history.db"))
 )
+MAX_HISTORY_ENTRIES = _parse_int_env("MAX_HISTORY_ENTRIES", default=100, minimum=1)
 
 USER_AGENT = "ScrapeCode/1.0 (+respects-robots-txt)"
 REQUEST_TIMEOUT_SECONDS = 15.0

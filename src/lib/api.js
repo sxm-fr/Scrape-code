@@ -1,4 +1,13 @@
-const API_BASE = '/api/v1';
+const rawApiBase = import.meta.env.VITE_API_BASE_URL || '/api/v1';
+const API_BASE = rawApiBase.replace(/\/+$/, '');
+
+export class ApiError extends Error {
+  constructor(message, status) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+  }
+}
 
 async function parseErrorDetail(response) {
   try {
@@ -41,7 +50,7 @@ export async function extractUrl({
   });
 
   if (!response.ok) {
-    throw new Error(await parseErrorDetail(response));
+    throw new ApiError(await parseErrorDetail(response), response.status);
   }
 
   return response.json();
@@ -50,7 +59,7 @@ export async function extractUrl({
 export async function fetchHistory(limit = 25) {
   const response = await fetch(`${API_BASE}/history?limit=${limit}`);
   if (!response.ok) {
-    throw new Error(await parseErrorDetail(response));
+    throw new ApiError(await parseErrorDetail(response), response.status);
   }
   return response.json();
 }
@@ -58,7 +67,7 @@ export async function fetchHistory(limit = 25) {
 export async function fetchHistoryItem(entryId) {
   const response = await fetch(`${API_BASE}/history/${entryId}`);
   if (!response.ok) {
-    throw new Error(await parseErrorDetail(response));
+    throw new ApiError(await parseErrorDetail(response), response.status);
   }
   return response.json();
 }
@@ -66,7 +75,7 @@ export async function fetchHistoryItem(entryId) {
 export async function clearBackendHistory() {
   const response = await fetch(`${API_BASE}/history`, { method: 'DELETE' });
   if (!response.ok) {
-    throw new Error(await parseErrorDetail(response));
+    throw new ApiError(await parseErrorDetail(response), response.status);
   }
   return response.json();
 }
@@ -79,7 +88,7 @@ export async function downloadExport(format, filename, records) {
   });
 
   if (!response.ok) {
-    throw new Error(await parseErrorDetail(response));
+    throw new ApiError(await parseErrorDetail(response), response.status);
   }
 
   const blob = await response.blob();

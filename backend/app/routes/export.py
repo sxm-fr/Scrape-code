@@ -6,9 +6,10 @@ import json
 import re
 from typing import Any
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 from fastapi.responses import Response
 
+from app.core.limiter import limiter
 from app.schemas.export import ExportRequest
 
 router = APIRouter(
@@ -33,10 +34,12 @@ def _normalize_csv_value(value: Any) -> Any:
     "/json",
     summary="Export records as JSON",
     description="Format scraped records as an indented JSON attachment.",
+    responses={429: {"description": "Rate limit exceeded (30 requests per minute)."}},
 )
-async def export_json(request: ExportRequest) -> Response:
-    filename = f"{_safe_filename(request.filename)}.json"
-    payload = json.dumps(request.records, indent=2, ensure_ascii=False)
+@limiter.limit("30/minute")
+async def export_json(request: Request, export_request: ExportRequest) -> Response:
+    filename = f"{_safe_filename(export_request.filename)}.json"
+    payload = json.dumps(export_request.records, indent=2, ensure_ascii=False)
     return Response(
         content=payload,
         media_type="application/json",
@@ -48,12 +51,14 @@ async def export_json(request: ExportRequest) -> Response:
     "/csv",
     summary="Export records as CSV",
     description="Convert scraped JSON records into an RFC 4180 CSV file download.",
+    responses={429: {"description": "Rate limit exceeded (30 requests per minute)."}},
 )
-async def export_csv(request: ExportRequest) -> Response:
-    filename = f"{_safe_filename(request.filename)}.csv"
+@limiter.limit("30/minute")
+async def export_csv(request: Request, export_request: ExportRequest) -> Response:
+    filename = f"{_safe_filename(export_request.filename)}.csv"
     fieldnames: list[str] = []
     seen: set[str] = set()
-    for record in request.records:
+    for record in export_request.records:
         for key in record.keys():
             if key not in seen:
                 seen.add(key)
@@ -67,7 +72,7 @@ async def export_csv(request: ExportRequest) -> Response:
             extrasaction="ignore",
         )
         writer.writeheader()
-        for record in request.records:
+        for record in export_request.records:
             writer.writerow({k: _normalize_csv_value(v) for k, v in record.items()})
 
     return Response(
