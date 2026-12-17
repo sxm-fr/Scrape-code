@@ -1,8 +1,9 @@
 """Scraper API endpoints."""
 
 import httpx
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 
+from app.core.limiter import limiter
 from app.schemas.scraper import ScrapeRequest, ScrapeResponse
 from app.services import history_store
 from app.services.dynamic_renderer import DynamicRenderUnavailableError
@@ -33,13 +34,15 @@ router = APIRouter(
         400: {"description": "Invalid/SSRF-blocked URL, mismatched selectors, or invalid CSS syntax."},
         413: {"description": "Upstream webpage exceeded the 2 MB response size cap."},
         415: {"description": "Upstream response Content-Type is not HTML."},
+        429: {"description": "Rate limit exceeded (10 requests per minute)."},
         501: {"description": "Playwright dynamic rendering requested but unavailable."},
         502: {"description": "Target website returned an HTTP error or network failure."},
         504: {"description": "Target website timed out."},
     },
 )
-async def extract_data(request: ScrapeRequest):
-    if bool(request.item_selector) != bool(request.fields):
+@limiter.limit("10/minute")
+async def extract_data(request: Request, scrape_request: ScrapeRequest):
+    if bool(scrape_request.item_selector) != bool(scrape_request.fields):
         raise HTTPException(
             status_code=400,
             detail="Provide both item_selector and fields.",
@@ -47,14 +50,14 @@ async def extract_data(request: ScrapeRequest):
 
     try:
         result = await scrape_website(
-            str(request.url),
-            request.item_selector,
-            request.fields,
-            next_page_selector=request.next_page_selector,
-            max_pages=request.max_pages,
-            render_js=request.render_js,
+            str(scrape_request.url),
+            scrape_request.item_selector,
+            scrape_request.fields,
+            next_page_selector=scrape_request.next_page_selector,
+            max_pages=scrape_request.max_pages,
+            render_js=scrape_request.render_js,
         )
-        history_store.save_history_entry(result, render_js=request.render_js)
+        history_store.save_history_entry(result, render_js=scrape_request.render_js)
         return {
             "success": True,
             "data": result,
