@@ -30,3 +30,5 @@ __pycache__/
 .pytest_cache/
 .env
 *.db
+test-results/
+playwright-report/
