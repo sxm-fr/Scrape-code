@@ -1,6 +1,12 @@
 """Centralized configuration for the ScrapeCode FastAPI backend."""
 
+import os
 from pathlib import Path
+
+from dotenv import load_dotenv
+
+BACKEND_ROOT = Path(__file__).resolve().parents[2]
+load_dotenv(BACKEND_ROOT / ".env")
 
 APP_TITLE = "ScrapeCode API"
 APP_DESCRIPTION = (
@@ -10,9 +16,11 @@ APP_DESCRIPTION = (
 )
 APP_VERSION = "1.2.0"
 
+_DEFAULT_CORS_ORIGINS = "http://localhost:3000,http://127.0.0.1:3000"
 CORS_ORIGINS = [
-    "http://localhost:3000",
-    "http://127.0.0.1:3000",
+    origin.strip().rstrip("/")
+    for origin in os.getenv("CORS_ORIGINS", _DEFAULT_CORS_ORIGINS).split(",")
+    if origin.strip()
 ]
 
 OPENAPI_TAGS = [
@@ -34,7 +42,9 @@ OPENAPI_TAGS = [
     },
 ]
 
-HISTORY_DB_PATH = Path(__file__).resolve().parents[2] / "scrape_history.db"
+HISTORY_DB_PATH = Path(
+    os.getenv("HISTORY_DB_PATH", str(BACKEND_ROOT / "scrape_history.db"))
+)
 
 USER_AGENT = "ScrapeCode/1.0 (+respects-robots-txt)"
 REQUEST_TIMEOUT_SECONDS = 15.0
