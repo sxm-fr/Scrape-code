@@ -3,10 +3,11 @@ import {
   ArrowRight,
   Link2,
   Globe,
-  Cpu,
+  SlidersHorizontal,
   X,
   ClipboardPaste,
   AlertCircle,
+  Plus,
 } from 'lucide-react';
 
 function normalizeAndValidateUrl(raw) {
@@ -32,9 +33,28 @@ function normalizeAndValidateUrl(raw) {
 export default function PromptBar({ onSubmit, isLoading }) {
   const [urlInput, setUrlInput] = useState('');
   const [error, setError] = useState('');
-  const [webSearchEnabled, setWebSearchEnabled] = useState(true);
-  const [deepReasoningEnabled, setDeepReasoningEnabled] = useState(false);
+  const [renderJs, setRenderJs] = useState(false);
+  const [optionsOpen, setOptionsOpen] = useState(false);
+  const [itemSelector, setItemSelector] = useState('');
+  const [fieldRows, setFieldRows] = useState([{ name: '', selector: '' }]);
+  const [nextPageSelector, setNextPageSelector] = useState('');
+  const [maxPages, setMaxPages] = useState(1);
   const inputRef = useRef(null);
+
+  const buildFieldsMap = () => {
+    const map = {};
+    for (const row of fieldRows) {
+      const name = row.name.trim();
+      const selector = row.selector.trim();
+      if (name || selector) {
+        if (!name || !selector) {
+          return { error: 'Each custom field row needs both a field name and a CSS selector.' };
+        }
+        map[name] = selector;
+      }
+    }
+    return { fields: Object.keys(map).length > 0 ? map : null };
+  };
 
   const handleSubmit = (e) => {
     e?.preventDefault();
@@ -47,13 +67,30 @@ export default function PromptBar({ onSubmit, isLoading }) {
       return;
     }
 
+    const cleanItemSelector = itemSelector.trim() || null;
+    const cleanNextPage = nextPageSelector.trim() || null;
+    const parsedFields = buildFieldsMap();
+    if (parsedFields.error) {
+      setError(parsedFields.error);
+      setOptionsOpen(true);
+      return;
+    }
+
+    if (Boolean(cleanItemSelector) !== Boolean(parsedFields.fields)) {
+      setError('Provide both an Item Selector and at least one Custom Field (or leave both empty).');
+      setOptionsOpen(true);
+      return;
+    }
+
     setError('');
     onSubmit({
       prompt: result.url,
       url: result.url,
-      webSearch: webSearchEnabled,
-      deepReasoning: deepReasoningEnabled,
-      attachments: [],
+      renderJs,
+      itemSelector: cleanItemSelector,
+      fields: parsedFields.fields,
+      nextPageSelector: cleanNextPage,
+      maxPages: cleanNextPage ? Math.min(Math.max(Number(maxPages) || 1, 1), 10) : 1,
       timestamp: new Date().toLocaleTimeString(),
     });
     setUrlInput('');
@@ -76,6 +113,17 @@ export default function PromptBar({ onSubmit, isLoading }) {
     setUrlInput('');
     setError('');
     inputRef.current?.focus();
+  };
+
+  const updateFieldRow = (index, key, value) => {
+    setFieldRows((prev) =>
+      prev.map((row, idx) => (idx === index ? { ...row, [key]: value } : row))
+    );
+    if (error) setError('');
+  };
+
+  const removeFieldRow = (index) => {
+    setFieldRows((prev) => (prev.length > 1 ? prev.filter((_, idx) => idx !== index) : [{ name: '', selector: '' }]));
   };
 
   return (
@@ -114,13 +162,13 @@ export default function PromptBar({ onSubmit, isLoading }) {
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
-                onClick={() => setWebSearchEnabled(!webSearchEnabled)}
+                onClick={() => setRenderJs(!renderJs)}
                 className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-mono transition-all ${
-                  webSearchEnabled
+                  renderJs
                     ? 'bg-sky-500/10 text-sky-400 border border-sky-500/30'
                     : 'bg-zinc-900/60 text-zinc-500 border border-zinc-800 hover:text-zinc-300'
                 }`}
-                title="Toggle Headless JS Rendering"
+                title="Toggle Playwright Headless JS Rendering"
               >
                 <Globe className="w-3.5 h-3.5" />
                 <span className="hidden sm:inline">JS Render</span>
@@ -128,16 +176,16 @@ export default function PromptBar({ onSubmit, isLoading }) {
 
               <button
                 type="button"
-                onClick={() => setDeepReasoningEnabled(!deepReasoningEnabled)}
+                onClick={() => setOptionsOpen(!optionsOpen)}
                 className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-mono transition-all ${
-                  deepReasoningEnabled
+                  optionsOpen || itemSelector.trim() || nextPageSelector.trim()
                     ? 'bg-purple-500/10 text-purple-400 border border-purple-500/30'
                     : 'bg-zinc-900/60 text-zinc-500 border border-zinc-800 hover:text-zinc-300'
                 }`}
-                title="Toggle Deep Link Traversal"
+                title="Configure CSS Selectors & Pagination"
               >
-                <Cpu className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Deep Crawl</span>
+                <SlidersHorizontal className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Selectors</span>
               </button>
             </div>
           </div>
@@ -193,7 +241,7 @@ export default function PromptBar({ onSubmit, isLoading }) {
                     ? 'bg-zinc-100 hover:bg-white text-zinc-950 shadow-lg shadow-white/10 active:scale-95'
                     : 'bg-zinc-800/60 text-zinc-600 cursor-not-allowed border border-zinc-800'
                 }`}
-                title="Analyze URL"
+                title="Scrape URL"
               >
                 {isLoading ? (
                   <div className="w-3.5 h-3.5 border-2 border-zinc-950 border-t-transparent rounded-full animate-spin" />
@@ -213,6 +261,88 @@ export default function PromptBar({ onSubmit, isLoading }) {
               </div>
             )}
           </div>
+
+          {/* Optional CSS Selectors & Pagination Panel */}
+          {optionsOpen && (
+            <div className="px-4 pb-3 pt-1 space-y-2.5 border-t border-zinc-800/50">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2">
+                <input
+                  type="text"
+                  value={itemSelector}
+                  onChange={(e) => {
+                    setItemSelector(e.target.value);
+                    if (error) setError('');
+                  }}
+                  placeholder="Item selector (e.g. article.product_pod)"
+                  aria-label="Item CSS selector"
+                  spellCheck={false}
+                  className="sm:col-span-2 rounded-lg bg-zinc-950/70 border border-zinc-800 focus:border-sky-500/50 px-3 py-1.5 text-xs font-mono text-zinc-100 placeholder-zinc-500 focus:outline-none"
+                />
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    value={nextPageSelector}
+                    onChange={(e) => setNextPageSelector(e.target.value)}
+                    placeholder="Next link (e.g. li.next a)"
+                    aria-label="Next page CSS selector"
+                    spellCheck={false}
+                    className="w-full rounded-lg bg-zinc-950/70 border border-zinc-800 focus:border-sky-500/50 px-3 py-1.5 text-xs font-mono text-zinc-100 placeholder-zinc-500 focus:outline-none"
+                  />
+                  <input
+                    type="number"
+                    min={1}
+                    max={10}
+                    value={maxPages}
+                    onChange={(e) => setMaxPages(e.target.value)}
+                    aria-label="Max pages"
+                    title="Max pages (1-10)"
+                    className="w-14 shrink-0 rounded-lg bg-zinc-950/70 border border-zinc-800 focus:border-sky-500/50 px-2 py-1.5 text-xs font-mono text-zinc-100 text-center focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                {fieldRows.map((row, index) => (
+                  <div key={index} className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      value={row.name}
+                      onChange={(e) => updateFieldRow(index, 'name', e.target.value)}
+                      placeholder="Field name (e.g. title)"
+                      aria-label={`Field name ${index + 1}`}
+                      spellCheck={false}
+                      className="w-1/3 rounded-lg bg-zinc-950/70 border border-zinc-800 focus:border-sky-500/50 px-3 py-1.5 text-xs font-mono text-zinc-100 placeholder-zinc-500 focus:outline-none"
+                    />
+                    <input
+                      type="text"
+                      value={row.selector}
+                      onChange={(e) => updateFieldRow(index, 'selector', e.target.value)}
+                      placeholder="CSS selector (e.g. h3 a or h3 a @href)"
+                      aria-label={`Field CSS selector ${index + 1}`}
+                      spellCheck={false}
+                      className="flex-1 rounded-lg bg-zinc-950/70 border border-zinc-800 focus:border-sky-500/50 px-3 py-1.5 text-xs font-mono text-zinc-100 placeholder-zinc-500 focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => removeFieldRow(index)}
+                      className="p-1.5 rounded-lg text-zinc-500 hover:text-zinc-200 hover:bg-zinc-800/80 transition-colors"
+                      title="Remove field"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => setFieldRows((prev) => [...prev, { name: '', selector: '' }])}
+                  className="inline-flex items-center gap-1 text-[11px] font-mono text-zinc-400 hover:text-sky-300 transition-colors"
+                >
+                  <Plus className="w-3 h-3" />
+                  <span>Add field</span>
+                </button>
+              </div>
+            </div>
+          )}
 
           {/* Bottom Bar: Paste */}
           <div className="flex flex-wrap items-center justify-between gap-2 px-4 pb-3 pt-0.5">

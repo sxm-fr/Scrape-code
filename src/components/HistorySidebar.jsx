@@ -12,9 +12,9 @@ import {
 } from 'lucide-react';
 import BranchedMenu from './BranchedMenu';
 
-const truncate = (text, max = 22) => {
+const truncate = (text, max = 24) => {
   if (!text) return 'Untitled query';
-  const singleLine = text.replace(/\s+/g, ' ').trim();
+  const singleLine = text.replace(/\s+/g, ' ').trim().replace(/^https?:\/\//i, '');
   return singleLine.length > max ? `${singleLine.slice(0, max - 1)}…` : singleLine;
 };
 

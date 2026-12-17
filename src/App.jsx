@@ -4,58 +4,44 @@ import PhotonKnotBackground from './components/PhotonKnotBackground';
 import HistorySidebar from './components/HistorySidebar';
 import PromptBar from './components/PromptBar';
 import PromptFeed from './components/PromptFeed';
+import {
+  clearBackendHistory,
+  downloadExport,
+  extractUrl,
+  fetchHistory,
+  fetchHistoryItem,
+} from './lib/api';
 
 const STORAGE_KEY = 'prompt-terminal-history-v1';
-
-const DEFAULT_MESSAGES = [
-  {
-    id: 'demo-1',
-    prompt: 'https://store.demo.org/items/42',
-    url: 'https://store.demo.org/items/42',
-    webSearch: true,
-    deepReasoning: false,
-    timestamp: 'Just now',
-    isStreaming: false,
-    response: `✓ Target verified: https://store.demo.org/items/42
-✓ Parsed DOM tree (depth: 8, elements: 412)
-✓ Extracted schema data:
-
-{
-  "status": 200,
-  "sku": "NEO-9402",
-  "title": "Quantum Precision Optical Sensor",
-  "pricing": {
-    "currency": "USD",
-    "amount": 149.99,
-    "inStock": true
-  },
-  "rating": {
-    "score": 4.9,
-    "reviewCount": 184
-  },
-  "specifications": [
-    "Resolution: 26,000 DPI",
-    "Polling Rate: 8,000 Hz",
-    "Latency: <0.12ms"
-  ]
-}`,
-  },
-];
 
 function loadInitialMessages() {
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
-    if (!saved) return DEFAULT_MESSAGES;
+    if (!saved) return [];
     const parsed = JSON.parse(saved);
-    if (!Array.isArray(parsed)) return DEFAULT_MESSAGES;
+    if (!Array.isArray(parsed)) return [];
     return parsed.map((m) => ({ ...m, isStreaming: false }));
   } catch {
-    return DEFAULT_MESSAGES;
+    return [];
   }
 }
 
+function mapHistorySummaryToMessage(entry) {
+  return {
+    id: `history-${entry.id}`,
+    historyId: entry.id,
+    prompt: entry.url,
+    url: entry.url,
+    renderJs: Boolean(entry.render_js),
+    timestamp: new Date(entry.created_at).toLocaleTimeString(),
+    isStreaming: false,
+    isError: false,
+    scrapeData: null,
+    response: `Saved scrape (${entry.title || entry.url}) — click in History to load full JSON.`,
+  };
+}
+
 export default function App() {
-  // Prompt feed messages (persisted locally for history sidebar)
   const [messages, setMessages] = useState(loadInitialMessages);
   const [activeMessageId, setActiveMessageId] = useState(() => loadInitialMessages()[0]?.id ?? '');
   const [historyOpen, setHistoryOpen] = useState(() =>
@@ -63,69 +49,130 @@ export default function App() {
   );
   const [isLoading, setIsLoading] = useState(false);
 
+  // Sync persisted history from FastAPI backend on mount
+  useEffect(() => {
+    let cancelled = false;
+    fetchHistory(25)
+      .then((res) => {
+        if (cancelled || !Array.isArray(res?.items) || res.items.length === 0) return;
+        setMessages((prev) => {
+          const existingByHistoryId = new Map(
+            prev.filter((m) => m.historyId).map((m) => [m.historyId, m])
+          );
+          const merged = res.items.map(
+            (item) => existingByHistoryId.get(item.id) || mapHistorySummaryToMessage(item)
+          );
+          return merged;
+        });
+        setActiveMessageId((prev) => prev || `history-${res.items[0].id}`);
+      })
+      .catch(() => {
+        // Keep local cache if backend is temporarily offline
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   useEffect(() => {
     try {
-      const serializable = messages.map(({ model, ...rest }) => ({
-        ...rest,
-        model: model ? { id: model.id, name: model.name, badge: model.badge } : undefined,
-      }));
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(serializable));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(messages));
     } catch {
       // Ignore storage quota errors
     }
   }, [messages]);
 
-  // Handle prompt submit
-  const handlePromptSubmit = (payload) => {
+  const handlePromptSubmit = async (payload) => {
     const newMsgId = `query-${Date.now()}`;
-    const newMsg = {
+    const pendingMsg = {
       id: newMsgId,
       ...payload,
       isStreaming: true,
+      isError: false,
+      errorMessage: '',
+      scrapeData: null,
       response: '',
     };
 
-    setMessages((prev) => [newMsg, ...prev]);
+    setMessages((prev) => [pendingMsg, ...prev]);
     setActiveMessageId(newMsgId);
     setIsLoading(true);
     document.getElementById('session-feed')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
-    // Simulate realistic URL scrape & analysis response
-    setTimeout(() => {
-      const targetUrl = payload.url || payload.prompt;
-      const generatedResponse = `[EXECUTION COMPLETED in 340ms]
-Mode: ${payload.webSearch ? 'Headless JS Render' : 'Static Fetch'}${payload.deepReasoning ? ' + Deep Crawl' : ''}
+    try {
+      const apiRes = await extractUrl({
+        url: payload.url,
+        itemSelector: payload.itemSelector,
+        fields: payload.fields,
+        nextPageSelector: payload.nextPageSelector,
+        maxPages: payload.maxPages,
+        renderJs: payload.renderJs,
+      });
 
-Target URL: ${targetUrl}
-
-Analysis & Output:
-• Resolved DNS & verified TLS handshake
-• Fetched document payload (${targetUrl.length} chars URI)
-• Extracted structured endpoint metadata:
-
-{
-  "status": 200,
-  "url": "${targetUrl.replace(/"/g, '\\"')}",
-  "jsRendered": ${Boolean(payload.webSearch)},
-  "deepCrawl": ${Boolean(payload.deepReasoning)},
-  "confidence": 0.984,
-  "recommendation": "Execute headless browser worker with concurrent proxy rotation."
-}`;
+      const scrapeData = apiRes.data;
+      let latestHistoryId = null;
+      try {
+        const hist = await fetchHistory(1);
+        latestHistoryId = hist?.items?.[0]?.id ?? null;
+      } catch {
+        // Non-fatal if history list refresh fails
+      }
 
       setMessages((prev) =>
         prev.map((msg) =>
           msg.id === newMsgId
-            ? { ...msg, isStreaming: false, response: generatedResponse }
+            ? {
+                ...msg,
+                historyId: latestHistoryId,
+                isStreaming: false,
+                isError: false,
+                scrapeData,
+                response: JSON.stringify(scrapeData, null, 2),
+              }
             : msg
         )
       );
+    } catch (err) {
+      setMessages((prev) =>
+        prev.map((msg) =>
+          msg.id === newMsgId
+            ? {
+                ...msg,
+                isStreaming: false,
+                isError: true,
+                errorMessage: err?.message || 'Unexpected error while scraping URL.',
+              }
+            : msg
+        )
+      );
+    } finally {
       setIsLoading(false);
-    }, 1200);
+    }
   };
 
-  const handleSelectHistory = (msgId) => {
+  const handleSelectHistory = async (msgId) => {
     setActiveMessageId(msgId);
     document.getElementById(`msg-${msgId}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+    const target = messages.find((m) => m.id === msgId);
+    if (target?.historyId && !target.scrapeData && !target.isError) {
+      try {
+        const detail = await fetchHistoryItem(target.historyId);
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === msgId
+              ? {
+                  ...m,
+                  scrapeData: detail.data,
+                  response: JSON.stringify(detail.data, null, 2),
+                }
+              : m
+          )
+        );
+      } catch {
+        // Keep existing summary message if fetch fails
+      }
+    }
   };
 
   const handleNewPrompt = () => {
@@ -135,9 +182,42 @@ Analysis & Output:
     }, 250);
   };
 
-  const handleClearHistory = () => {
+  const handleClearHistory = async () => {
+    try {
+      await clearBackendHistory();
+    } catch {
+      // Clear local UI state even if backend is offline
+    }
     setMessages([]);
     setActiveMessageId('');
+  };
+
+  const handleExport = async (item, format) => {
+    const data = item.scrapeData;
+    if (!data) return;
+
+    const records =
+      data.custom_items?.length > 0
+        ? data.custom_items
+        : data.links?.length > 0
+          ? data.links
+          : [
+              {
+                url: data.url,
+                title: data.title,
+                description: data.description,
+                status_code: data.status_code,
+              },
+            ];
+
+    let hostname = 'scrape-export';
+    try {
+      hostname = new URL(data.url).hostname.replace(/[^a-zA-Z0-9.-]+/g, '-');
+    } catch {
+      // Keep default filename
+    }
+
+    await downloadExport(format, hostname, records);
   };
 
   return (
@@ -170,7 +250,6 @@ Analysis & Output:
         <section className="relative min-h-screen flex flex-col items-center justify-end px-4 sm:px-6 lg:px-8 max-w-5xl mx-auto w-full pt-24 pb-8">
           {/* Hero Section */}
           <div className="flex-1 flex items-center justify-center text-center pb-6">
-            {/* Heading */}
             <h1 className="text-3xl sm:text-5xl font-bold tracking-tight text-white font-sans">
               Drop &amp; <span className="text-transparent bg-clip-text bg-gradient-to-r from-zinc-100 via-zinc-400 to-zinc-600">Scrape</span>
             </h1>
@@ -197,7 +276,11 @@ Analysis & Output:
           id="session-feed"
           className="px-4 sm:px-6 lg:px-8 pb-20 max-w-5xl mx-auto w-full scroll-mt-8"
         >
-          <PromptFeed messages={messages} activeMessageId={activeMessageId} />
+          <PromptFeed
+            messages={messages}
+            activeMessageId={activeMessageId}
+            onExport={handleExport}
+          />
         </section>
       </main>
 
