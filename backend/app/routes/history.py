@@ -1,6 +1,6 @@
 """History router for viewing and managing persisted scrape runs."""
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Path, Query
 
 from app.schemas.history import (
     HistoryDeleteResponse,
@@ -39,7 +39,9 @@ async def get_history(
     description="Fetch the full saved scrape payload for a single history entry.",
     responses={404: {"description": "History entry not found."}},
 )
-async def get_history_item(entry_id: int):
+async def get_history_item(
+    entry_id: int = Path(..., ge=1, description="Positive history entry ID."),
+):
     entry = history_store.get_history_entry(entry_id)
     if entry is None:
         raise HTTPException(status_code=404, detail=f"History entry {entry_id} not found.")
@@ -53,7 +55,9 @@ async def get_history_item(entry_id: int):
     description="Remove a single scrape entry from local history.",
     responses={404: {"description": "History entry not found."}},
 )
-async def delete_history_item(entry_id: int):
+async def delete_history_item(
+    entry_id: int = Path(..., ge=1, description="Positive history entry ID."),
+):
     deleted = history_store.delete_history_entry(entry_id)
     if not deleted:
         raise HTTPException(status_code=404, detail=f"History entry {entry_id} not found.")
