@@ -116,12 +116,34 @@ export default function BranchedMenu({
     });
   };
 
-  const r = Math.min(radius, rowHeight / 2 - 2);
   const endX = indent - 8;
-  const rowY = k => PAD + k * rowHeight + rowHeight / 2;
-  const branch = k => `M ${trunk} ${rowY(k) - r} A ${r} ${r} 0 0 0 ${trunk + r} ${rowY(k)} H ${endX}`;
-  const reach = k => `M ${trunk} 0 V ${rowY(k) - r} A ${r} ${r} 0 0 0 ${trunk + r} ${rowY(k)} H ${endX}`;
-  const length = k => rowY(k) - r + (Math.PI * r) / 2 + (endX - trunk - r);
+  const itemHeight = kid => (kid.subtitle ? Math.max(rowHeight, 46) : rowHeight);
+  const getRowY = (kids, k) => {
+    let y = PAD;
+    for (let idx = 0; idx < k; idx += 1) {
+      y += itemHeight(kids[idx]);
+    }
+    return y + itemHeight(kids[k]) / 2;
+  };
+  const getBaseRadius = h => Math.min(radius, h / 2 - 2);
+  const branch = (kids, k) => {
+    const h = itemHeight(kids[k]);
+    const r = getBaseRadius(h);
+    const y = getRowY(kids, k);
+    return `M ${trunk} ${y - r} A ${r} ${r} 0 0 0 ${trunk + r} ${y} H ${endX}`;
+  };
+  const reach = (kids, k) => {
+    const h = itemHeight(kids[k]);
+    const r = getBaseRadius(h);
+    const y = getRowY(kids, k);
+    return `M ${trunk} 0 V ${y - r} A ${r} ${r} 0 0 0 ${trunk + r} ${y} H ${endX}`;
+  };
+  const length = (kids, k) => {
+    const h = itemHeight(kids[k]);
+    const r = getBaseRadius(h);
+    const y = getRowY(kids, k);
+    return y - r + (Math.PI * r) / 2 + (endX - trunk - r);
+  };
 
   return (
     <nav
@@ -146,7 +168,8 @@ export default function BranchedMenu({
         const isOpen = kids ? open.has(i) : false;
         const leafValue = item.value ?? item.label;
         const leafActive = !kids && leafValue === active;
-        const bodyH = kids ? PAD * 2 + kids.length * rowHeight : 0;
+        const bodyH = kids ? PAD * 2 + kids.reduce((sum, kid) => sum + itemHeight(kid), 0) : 0;
+        const lastR = kids && kids.length > 0 ? getBaseRadius(itemHeight(kids[kids.length - 1])) : 0;
         return (
           <div key={item.value ?? item.label} className="branched-menu__section" data-open={isOpen ? '' : undefined}>
             <button
@@ -167,18 +190,18 @@ export default function BranchedMenu({
                 <div className="branched-menu__fold">
                   <div className="branched-menu__tree" style={{ height: bodyH }}>
                     <svg className="branched-menu__lines" width={indent} height={bodyH} aria-hidden="true">
-                      <path className="branched-menu__base" d={`M ${trunk} 0 V ${rowY(kids.length - 1) - r}`} />
+                      <path className="branched-menu__base" d={`M ${trunk} 0 V ${getRowY(kids, kids.length - 1) - lastR}`} />
                       {kids.map((kid, k) => (
-                        <path key={kid.value} className="branched-menu__base" d={branch(k)} />
+                        <path key={kid.value} className="branched-menu__base" d={branch(kids, k)} />
                       ))}
                       {kids.map((kid, k) => (
                         <path
                           key={kid.value}
                           className="branched-menu__reach"
-                          d={reach(k)}
+                          d={reach(kids, k)}
                           style={{
-                            strokeDasharray: length(k),
-                            strokeDashoffset: kid.value === active ? 0 : length(k)
+                            strokeDasharray: length(kids, k),
+                            strokeDashoffset: kid.value === active ? 0 : length(kids, k)
                           }}
                         />
                       ))}
@@ -188,6 +211,8 @@ export default function BranchedMenu({
                         key={kid.value}
                         type="button"
                         className="branched-menu__item"
+                        style={{ height: itemHeight(kid) }}
+                        title={kid.title}
                         aria-current={kid.value === active ? 'true' : undefined}
                         data-active={kid.value === active ? '' : undefined}
                         tabIndex={isOpen ? 0 : -1}
@@ -198,7 +223,12 @@ export default function BranchedMenu({
                             {renderIcon(kid.icon)}
                           </span>
                         ) : null}
-                        <span className="branched-menu__label">{kid.label}</span>
+                        <span className="branched-menu__text">
+                          <span className="branched-menu__label">{kid.label}</span>
+                          {kid.subtitle ? (
+                            <span className="branched-menu__subtitle">{kid.subtitle}</span>
+                          ) : null}
+                        </span>
                       </button>
                     ))}
                   </div>

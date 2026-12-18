@@ -33,6 +33,7 @@ function mapHistorySummaryToMessage(entry) {
     historyId: entry.id,
     prompt: entry.url,
     url: entry.url,
+    title: entry.title || null,
     renderJs: Boolean(entry.render_js),
     timestamp: new Date(entry.created_at).toLocaleTimeString(),
     isStreaming: false,
@@ -136,6 +137,7 @@ export default function App() {
             ? {
                 ...msg,
                 historyId: latestHistoryId,
+                title: scrapeData?.title || msg.title || null,
                 isStreaming: false,
                 isError: false,
                 scrapeData,
@@ -175,6 +177,7 @@ export default function App() {
             m.id === msgId
               ? {
                   ...m,
+                  title: detail.title || detail.data?.title || m.title || null,
                   scrapeData: detail.data,
                   response: JSON.stringify(detail.data, null, 2),
                 }

@@ -12,10 +12,36 @@ import {
 } from 'lucide-react';
 import BranchedMenu from './BranchedMenu';
 
-const truncate = (text, max = 24) => {
-  if (!text) return 'Untitled query';
-  const singleLine = text.replace(/\s+/g, ' ').trim().replace(/^https?:\/\//i, '');
-  return singleLine.length > max ? `${singleLine.slice(0, max - 1)}…` : singleLine;
+const formatDomain = (rawUrl) => {
+  if (!rawUrl || typeof rawUrl !== 'string') return '';
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return '';
+  try {
+    const withProtocol = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+    const parsed = new URL(withProtocol);
+    return parsed.hostname.replace(/^www\./i, '').replace(/\/+$/, '');
+  } catch {
+    return trimmed
+      .replace(/^https?:\/\//i, '')
+      .replace(/[/?#].*$/, '')
+      .replace(/^www\./i, '')
+      .replace(/\/+$/, '');
+  }
+};
+
+const getHistoryDisplay = (msg) => {
+  const rawUrl = msg?.url || msg?.prompt || '';
+  const domain = formatDomain(rawUrl);
+  const rawTitle =
+    (typeof msg?.title === 'string' && msg.title.trim()) ||
+    (typeof msg?.scrapeData?.title === 'string' && msg.scrapeData.title.trim()) ||
+    '';
+  const cleanTitle = rawTitle.replace(/\s+/g, ' ').trim();
+  const label = cleanTitle || domain || 'Untitled query';
+  const subtitle = domain && domain.toLowerCase() !== label.toLowerCase() ? domain : '';
+  const tooltip = cleanTitle && rawUrl ? `${cleanTitle} — ${rawUrl}` : rawUrl || label;
+
+  return { label, subtitle, tooltip };
 };
 
 export default function HistorySidebar({
@@ -43,12 +69,17 @@ export default function HistorySidebar({
   const menuItems = useMemo(() => {
     const historyChildren =
       messages.length > 0
-        ? messages.map((msg) => ({
-            value: msg.id,
-            label: truncate(msg.prompt, 21),
-            icon: <MessageSquare className="w-3.5 h-3.5 text-sky-400/90" />,
-            meta: msg,
-          }))
+        ? messages.map((msg) => {
+            const { label, subtitle, tooltip } = getHistoryDisplay(msg);
+            return {
+              value: msg.id,
+              label,
+              subtitle,
+              title: tooltip,
+              icon: <MessageSquare className="w-3.5 h-3.5 text-sky-400/90" />,
+              meta: msg,
+            };
+          })
         : [
             {
               value: 'empty-history',

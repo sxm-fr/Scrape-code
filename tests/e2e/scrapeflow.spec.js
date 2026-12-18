@@ -461,3 +461,146 @@ test('17. Public demo mode disables shared server history gracefully without bre
   await expect(sidebar).toContainText('0 queries saved');
   expect(pageErrors).toEqual([]);
 });
+
+test('18. History sidebar displays readable website titles, clean domains, and safe fallbacks', async ({ page, request }) => {
+  const pageErrors = [];
+  page.on('pageerror', (err) => pageErrors.push(err.message));
+
+  await resetBackendState(request);
+  // Simulate public-demo/offline cache so localStorage entries are rendered as-is
+  await page.route('**/api/v1/history**', (route) =>
+    route.fulfill({
+      status: 403,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        detail: 'Shared scrape history is disabled in public demo mode.',
+      }),
+    })
+  );
+
+  const longTitle =
+    'An Extremely Long Website Page Title That Must Truncate Cleanly Without Overflowing The Sidebar';
+  const seedMessages = [
+    {
+      id: 'entry-saved-title',
+      prompt: 'https://www.books.toscrape.com/catalogue/index.html',
+      url: 'https://www.books.toscrape.com/catalogue/index.html',
+      title: 'Books to Scrape',
+      renderJs: false,
+      timestamp: '10:00:00 AM',
+      isStreaming: false,
+      isError: false,
+      scrapeData: {
+        url: 'https://www.books.toscrape.com/catalogue/index.html',
+        title: 'Books to Scrape',
+        status_code: 200,
+        headings: { h1: [], h2: [], h3: [] },
+        links: [],
+        total_links: 0,
+        images: [],
+        items: [],
+        custom_items: [],
+        custom_fields: {},
+        warnings: [],
+      },
+      response: '',
+    },
+    {
+      id: 'entry-no-title',
+      prompt: 'https://www.example.org/some/nested/path/',
+      url: 'https://www.example.org/some/nested/path/',
+      title: null,
+      renderJs: false,
+      timestamp: '10:01:00 AM',
+      isStreaming: false,
+      isError: false,
+      scrapeData: null,
+      response: 'Saved scrape without title',
+    },
+    {
+      id: 'entry-legacy-scrapedata',
+      prompt: 'https://docs.python.org/3/library/',
+      url: 'https://docs.python.org/3/library/',
+      renderJs: false,
+      timestamp: '10:02:00 AM',
+      isStreaming: false,
+      isError: false,
+      scrapeData: {
+        url: 'https://docs.python.org/3/library/',
+        title: 'Python 3 Documentation',
+        status_code: 200,
+        headings: { h1: [], h2: [], h3: [] },
+        links: [],
+        total_links: 0,
+        images: [],
+        items: [],
+        custom_items: [],
+        custom_fields: {},
+        warnings: [],
+      },
+      response: '',
+    },
+    {
+      id: 'entry-long-title',
+      prompt: 'https://sub.example.com/long-page',
+      url: 'https://sub.example.com/long-page',
+      title: longTitle,
+      renderJs: false,
+      timestamp: '10:03:00 AM',
+      isStreaming: false,
+      isError: false,
+      scrapeData: null,
+      response: 'Saved scrape with long title',
+    },
+  ];
+
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.evaluate(
+    (entries) => localStorage.setItem('prompt-terminal-history-v1', JSON.stringify(entries)),
+    seedMessages
+  );
+  await reloadWithHistorySync(page);
+
+  const sidebar = page.getByRole('complementary', { name: 'Prompt history sidebar' });
+  await expect(sidebar).toContainText('Recent URLs (4)');
+
+  // 1. Saved page title + cleaned www.-stripped domain; full URL preserved in tooltip
+  const booksBtn = sidebar.getByRole('button', { name: /Books to Scrape/i });
+  await expect(booksBtn).toContainText('Books to Scrape');
+  await expect(booksBtn).toContainText('books.toscrape.com');
+  await expect(booksBtn).not.toContainText('www.books.toscrape.com');
+  await expect(booksBtn).toHaveAttribute(
+    'title',
+    'Books to Scrape — https://www.books.toscrape.com/catalogue/index.html'
+  );
+
+  // 2. Entry without saved title falls back to clean domain without duplicate subtitle
+  const noTitleBtn = sidebar.getByRole('button', { name: /example\.org/i });
+  await expect(noTitleBtn.locator('.branched-menu__label')).toHaveText('example.org');
+  await expect(noTitleBtn.locator('.branched-menu__subtitle')).toHaveCount(0);
+
+  // 3. Legacy entry without msg.title reads scrapeData.title and preserves subdomain
+  const legacyBtn = sidebar.getByRole('button', { name: /Python 3 Documentation/i });
+  await expect(legacyBtn).toContainText('Python 3 Documentation');
+  await expect(legacyBtn).toContainText('docs.python.org');
+
+  // 4. Long title truncates without horizontal overflow on the sidebar
+  const longBtn = sidebar.getByRole('button', { name: /sub\.example\.com/i });
+  await expect(longBtn).toContainText('sub.example.com');
+  const overflow = await sidebar.evaluate((el) => el.scrollWidth > el.clientWidth + 1);
+  expect(overflow).toBe(false);
+
+  // 5. Clicking entry selects it and preserves original full URL in the feed card
+  await booksBtn.click();
+  await expect(booksBtn).toHaveAttribute('aria-current', 'true');
+  await expect(page.locator('#msg-entry-saved-title')).toContainText(
+    'https://www.books.toscrape.com/catalogue/index.html'
+  );
+
+  // 6. Clearing history still works cleanly
+  await page.getByTitle('Clear history').click();
+  await page.getByRole('button', { name: 'Clear History' }).click();
+  await expect(sidebar).toContainText('0 queries saved');
+  await expect(sidebar).toContainText('No queries yet');
+  expect(pageErrors).toEqual([]);
+});
