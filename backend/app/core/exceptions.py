@@ -1,4 +1,4 @@
-"""Shared domain exceptions for the ScrapeCode backend."""
+"""Shared domain exceptions for the WebSift backend."""
 
 
 class ResponseTooLargeError(Exception):

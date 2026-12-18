@@ -1,4 +1,4 @@
-"""Centralized configuration for the ScrapeCode FastAPI backend."""
+"""Centralized configuration for the WebSift FastAPI backend."""
 
 import ipaddress
 import os
@@ -48,7 +48,7 @@ def parse_trusted_proxy_networks(
     return tuple(networks)
 
 
-APP_TITLE = "ScrapeCode API"
+APP_TITLE = "WebSift API"
 APP_DESCRIPTION = (
     "A modular, SSRF-protected web scraping platform supporting static HTTPX "
     "extraction, Playwright dynamic rendering, custom CSS selectors, pagination, "
@@ -95,7 +95,7 @@ HISTORY_DB_PATH = Path(
 )
 MAX_HISTORY_ENTRIES = _parse_int_env("MAX_HISTORY_ENTRIES", default=100, minimum=1)
 
-USER_AGENT = "ScrapeCode/1.0 (+respects-robots-txt)"
+USER_AGENT = "WebSift/1.0 (+respects-robots-txt)"
 REQUEST_TIMEOUT_SECONDS = 15.0
 PLAYWRIGHT_TIMEOUT_MS = 20_000
 MAX_RESPONSE_BYTES = 2 * 1024 * 1024  # 2 MB cap per page

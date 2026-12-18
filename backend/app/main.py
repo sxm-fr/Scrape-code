@@ -67,7 +67,7 @@ app.include_router(export_router, prefix="/api", include_in_schema=False)
 @app.get("/", tags=["Health"], summary="API root")
 async def root():
     return {
-        "message": "Welcome to ScrapeCode API",
+        "message": "Welcome to WebSift API",
         "version": APP_VERSION,
         "status": "running",
         "docs_url": "/docs",
