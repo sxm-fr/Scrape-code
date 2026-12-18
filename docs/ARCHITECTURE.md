@@ -1,6 +1,6 @@
-# ScrapeFlow Architecture
+# WebSift Architecture
 
-This document describes the verified runtime architecture of **ScrapeFlow** (API title: `ScrapeCode API` `v1.2.0`) across the React frontend, FastAPI backend, scraping engine, storage layer, and deployment boundary.
+This document describes the verified runtime architecture of **WebSift** (`WebSift API` `v1.2.0`) across the React frontend, FastAPI backend, scraping engine, storage layer, and deployment boundary.
 
 ## High-Level System Flow
 

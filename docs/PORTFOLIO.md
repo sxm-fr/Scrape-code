@@ -1,4 +1,4 @@
-# ScrapeFlow Portfolio & Resume Assets
+# WebSift Portfolio & Resume Assets
 
 All statements below are strictly verified against the repository and deployment state (no fabricated metrics, user counts, or benchmarks).
 
@@ -6,12 +6,12 @@ All statements below are strictly verified against the repository and deployment
 
 ## Portfolio Project Description
 
-**Project Name:** ScrapeFlow  
+**Project Name:** WebSift  
 **Live Demo:** https://scrape-code-ebon.vercel.app/  
 **GitHub Repository:** https://github.com/sxm-fr/Scrape-code  
 
 **Short Summary:**  
-ScrapeFlow is a full-stack, SSRF-hardened web scraping application that turns any public URL into structured JSON or Excel-ready CSV through an interactive dark-mode interface. Users can run zero-config metadata/link extraction or define custom CSS selectors, `@attr` extractions, and multi-page pagination—with explicit warnings, resource limits, and browser-local privacy in public demo mode.
+WebSift is a full-stack, SSRF-hardened web scraping application that turns any public URL into structured JSON or Excel-ready CSV through an interactive dark-mode interface. Users can run zero-config metadata/link extraction or define custom CSS selectors, `@attr` extractions, and multi-page pagination—with explicit warnings, resource limits, and browser-local privacy in public demo mode.
 
 **Tech Stack:**  
 React 19, Vite 6, Tailwind CSS 3, JavaScript, FastAPI, Python, HTTPX, BeautifulSoup4, Playwright, Pydantic v2, SlowAPI, SQLite (WAL), Docker, Vercel, Render
@@ -31,7 +31,7 @@ React 19, Vite 6, Tailwind CSS 3, JavaScript, FastAPI, Python, HTTPX, BeautifulS
 
 ## Resume Project Entry
 
-**ScrapeFlow | React, FastAPI, Python, Playwright, SQLite**  
+**WebSift | React, FastAPI, Python, Playwright, SQLite**  
 [Live Demo](https://scrape-code-ebon.vercel.app/) | [GitHub](https://github.com/sxm-fr/Scrape-code)
 
 - Engineered a full-stack web scraping platform with a React 19/Vite frontend on Vercel and a Dockerized FastAPI backend on Render, supporting CSS-selector item extraction, `@attr` parsing, multi-page pagination, and UTF-8 JSON/CSV exports.

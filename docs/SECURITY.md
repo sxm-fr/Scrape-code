@@ -1,10 +1,10 @@
-# ScrapeFlow Security Model
+# WebSift Security Model
 
-This document details the implemented security controls, verified resource limits, threat model, and honest deployment limitations of ScrapeFlow.
+This document details the implemented security controls, verified resource limits, threat model, and honest deployment limitations of WebSift.
 
 ## Threat Model
 
-Because ScrapeFlow accepts user-supplied URLs and CSS selectors and fetches arbitrary external HTML on behalf of users, its primary risks are:
+Because WebSift accepts user-supplied URLs and CSS selectors and fetches arbitrary external HTML on behalf of users, its primary risks are:
 
 1. **Server-Side Request Forgery (SSRF)** — attempting to reach `localhost`, RFC 1918 private networks, link-local cloud metadata services (`169.254.169.254`), IPv6 internal ranges, or DNS-rebinding targets.
 2. **Resource Exhaustion / DoS** — oversized request bodies, huge HTML downloads, redirect loops, runaway pagination, excessive DOM nodes/values, or abusive request bursts.
@@ -115,9 +115,9 @@ On the public portfolio deployment:
 
 ## Known Security & Compliance Limitations
 
-1. **No authentication / API keys**: ScrapeFlow is intentionally an open portfolio demo bounded by rate limits and resource caps.
+1. **No authentication / API keys**: WebSift is intentionally an open portfolio demo bounded by rate limits and resource caps.
 2. **Playwright egress isolation**: Enabling `ENABLE_DYNAMIC_RENDERING=true` in a cloud VPC requires network-level egress blocking against private/metadata IPs.
 3. **CSV formula injection not sanitized**: Exported CSV cells preserve raw scraped strings (nested objects/lists are JSON-encoded), so opening untrusted scraped content in spreadsheet apps should be done with caution.
-4. **No automated `robots.txt` enforcement**: `USER_AGENT` currently reads `ScrapeCode/1.0 (+respects-robots-txt)` as a legacy label, but the engine does not fetch or enforce `robots.txt` rules yet.
+4. **No automated `robots.txt` enforcement**: `USER_AGENT` currently reads `WebSift/1.0 (+respects-robots-txt)` as a label, but the engine does not fetch or enforce `robots.txt` rules yet.
 5. **In-memory rate limiting**: Counters reset on container restart/sleep and are single-process only.
 6. **Public demo `DELETE /api/v1/history` / `GET /api/v1/history`**: Disabled via `403` in public demo mode; local mode remains intentionally unauthenticated for single-user development.

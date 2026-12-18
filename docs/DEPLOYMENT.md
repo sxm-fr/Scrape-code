@@ -1,12 +1,12 @@
-# ScrapeFlow Deployment Guide (₹0 Free-Tier Architecture)
+# WebSift Deployment Guide (₹0 Free-Tier Architecture)
 
-ScrapeFlow uses a split hosting setup that stays completely free (**₹0/month**):
+WebSift uses a split hosting setup that stays completely free (**₹0/month**):
 
 - **Frontend**: **Vercel** (static Vite SPA build) — live at https://scrape-code-ebon.vercel.app/
 - **Backend**: **Render Free** (Docker web service running FastAPI + single-worker Uvicorn)
 
 > **Why not deploy the FastAPI backend on Vercel Serverless?**  
-> ScrapeFlow includes Playwright Chromium support and SQLite history storage (for local/non-demo mode), which require a container runtime rather than serverless functions with strict OS library/bundle limits.
+> WebSift includes Playwright Chromium support and SQLite history storage (for local/non-demo mode), which require a container runtime rather than serverless functions with strict OS library/bundle limits.
 
 ## 1. Frontend Deployment (Vercel)
 
@@ -72,7 +72,7 @@ The repository includes [`render.yaml`](../render.yaml), [`backend/Dockerfile`](
 - **Ephemeral `/tmp` storage**: Render Free does not provide persistent disks. Because `PUBLIC_DEMO_MODE=true` disables shared history persistence anyway, `/tmp/scrape_history.db` only needs to be writable so `/health` passes.
 - **Dynamic rendering disabled**: `ENABLE_DYNAMIC_RENDERING` stays `"false"` on Render Free because Chromium increases memory pressure (≥1 GB recommended) and requires network egress firewalling blocking private/metadata IPs to eliminate DNS-rebinding risk.
 - **Trusted proxy configuration**: Leaving `TRUSTED_PROXY_IPS` empty protects against `X-Forwarded-For` spoofing, though all requests behind Render's proxy will share the proxy peer IP for SlowAPI quotas. Set `TRUSTED_PROXY_IPS` only to verified platform proxy CIDRs—never `0.0.0.0/0`.
-- **Docker context note**: Building locally with `docker build -t scrapeflow-api backend/` works with `backend/.dockerignore` excluding `.venv/`, `tests/`, `.env*`, and `*.db*`.
+- **Docker context note**: Building locally with `docker build -t websift-api backend/` works with `backend/.dockerignore` excluding `.venv/`, `tests/`, `.env*`, and `*.db*`.
 
 ## 4. Post-Deployment Verification Checklist
 

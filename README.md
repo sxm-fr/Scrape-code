@@ -1,4 +1,4 @@
-# ScrapeFlow
+# WebSift
 
 **Full-stack, SSRF-hardened web scraping platform** that turns public URLs into structured JSON or Excel-ready CSV through an interactive dark-mode interface.
 
@@ -6,11 +6,11 @@
 [![Backend](https://img.shields.io/badge/API-FastAPI-009688?style=flat&logo=fastapi&logoColor=white)](https://github.com/sxm-fr/Scrape-code)
 [![Frontend](https://img.shields.io/badge/Frontend-React%2019%20%2B%20Vite%206-61DAFB?style=flat&logo=react&logoColor=black)](https://github.com/sxm-fr/Scrape-code)
 [![Backend Container](https://img.shields.io/badge/Deploy-Docker%20%2B%20Render-2496ED?style=flat&logo=docker&logoColor=white)](https://github.com/sxm-fr/Scrape-code)
-[![Tests](https://img.shields.io/badge/Tests-150%20pytest%20%7C%2016%20E2E-16a34a?style=flat)](docs/TESTING.md)
+[![Tests](https://img.shields.io/badge/Tests-150%20pytest%20%7C%2017%20E2E-16a34a?style=flat)](docs/TESTING.md)
 
 **Live Demo:** https://scrape-code-ebon.vercel.app/ · **Repository:** https://github.com/sxm-fr/Scrape-code
 
-*(Previously referred to internally as **ScrapeCode**; the FastAPI OpenAPI title remains `ScrapeCode API` `v1.2.0`.)*
+*(Previously referred to as **ScrapeFlow** / **ScrapeCode**; live deployment and repository URLs remain on `scrape-code` until renamed.)*
 
 ---
 
@@ -18,7 +18,7 @@
 
 Extracting clean, structured data from web pages usually requires writing one-off scripts, debugging CSS selectors, and handling edge cases like relative URLs, Unicode CSV encoding, pagination loops, and unsafe targets.
 
-**ScrapeFlow** solves this with a reusable full-stack web application:
+**WebSift** solves this with a reusable full-stack web application:
 - Paste any public HTTP/HTTPS URL for immediate metadata, heading, link, and image extraction.
 - Optionally configure repeating container selectors (`item_selector`), custom CSS fields (including `@attr` extraction), and pagination.
 - Inspect transparent extraction warnings and download clean JSON or CSV output directly from the browser.
@@ -62,11 +62,11 @@ Genuine captures taken via headless Playwright against the isolated local fixtur
 
 | Main Interface (Public Demo Mode) | CSS Selector & Pagination Config |
 | :---: | :---: |
-| ![ScrapeFlow main interface in public demo mode](docs/screenshots/01-main-interface.png) | ![ScrapeFlow CSS selector and pagination builder](docs/screenshots/02-selector-config.png) |
+| ![WebSift main interface in public demo mode](docs/screenshots/01-main-interface.png) | ![WebSift CSS selector and pagination builder](docs/screenshots/02-selector-config.png) |
 
 | Structured Multi-Page Results | Local History & Extraction Warnings |
 | :---: | :---: |
-| ![ScrapeFlow multi-page scraping results](docs/screenshots/03-scraping-results.png) | ![ScrapeFlow local history sidebar and warning banner](docs/screenshots/04-history-and-warnings.png) |
+| ![WebSift multi-page scraping results](docs/screenshots/03-scraping-results.png) | ![WebSift local history sidebar and warning banner](docs/screenshots/04-history-and-warnings.png) |
 
 ---
 
@@ -212,9 +212,9 @@ npm run test:e2e
 ```
 
 **Latest verified results:**
-- Backend `pytest`: **`150 passed, 8 warnings in 3.41s`** (benign deprecation warnings from `slowapi` and `fastapi/testclient.py`)
-- Frontend build: **`✓ built in 2.10s`** (`7659 modules transformed`)
-- Playwright E2E: **`16 passed (10.7s)`**
+- Backend `pytest`: **`150 passed, 8 warnings in 3.33s`** (benign deprecation warnings from `slowapi` and `fastapi/testclient.py`)
+- Frontend build: **`✓ built in 2.23s`** (`7659 modules transformed`)
+- Playwright E2E: **`17 passed (10.7s)`**
 
 Full inventory in [`docs/TESTING.md`](docs/TESTING.md).
 

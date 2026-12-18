@@ -1,11 +1,11 @@
-# ScrapeFlow Interview Preparation
+# WebSift Interview Preparation
 
-Technical talking points and sample answers grounded strictly in the actual ScrapeFlow implementation.
+Technical talking points and sample answers grounded strictly in the actual WebSift implementation.
 
 ---
 
-## 1. Why did you build ScrapeFlow?
-**Answer:** I wanted a portfolio project that goes beyond basic CRUD and demonstrates real full-stack engineering concerns: input validation, SSRF mitigation, resource limits, external I/O failure handling, structured exports, automated testing, and free-tier deployment. ScrapeFlow lets users enter a public URL, optionally define CSS selectors (`item_selector`, `fields` with `@attr` extraction) and pagination, inspect warnings/output in a clean interface, and export structured JSON or CSV.
+## 1. Why did you build WebSift?
+**Answer:** I wanted a portfolio project that goes beyond basic CRUD and demonstrates real full-stack engineering concerns: input validation, SSRF mitigation, resource limits, external I/O failure handling, structured exports, automated testing, and free-tier deployment. WebSift lets users enter a public URL, optionally define CSS selectors (`item_selector`, `fields` with `@attr` extraction) and pagination, inspect warnings/output in a clean interface, and export structured JSON or CSV.
 
 ## 2. Why React + Vite on the frontend and FastAPI on the backend?
 **Answer:**
@@ -46,7 +46,7 @@ Technical talking points and sample answers grounded strictly in the actual Scra
 ## 8. How do JSON and CSV exports work?
 **Answer:** The frontend posts the currently displayed records to `POST /api/v1/export/json` or `/csv`. Filenames are sanitized to `[a-zA-Z0-9._-]+` and returned with `Content-Disposition: attachment`. JSON uses `indent=2, ensure_ascii=False` to preserve Unicode (e.g., `£`, accented names). CSV uses `io.StringIO(newline="")`, collects ordered union fieldnames across records, skips blank headers for empty objects, JSON-serializes nested dicts/lists via `_normalize_csv_value()`, and prepends a UTF-8 BOM (`\ufeff`) for clean Excel opening.
 
-## 9. How is ScrapeFlow deployed, and why not put everything on Vercel?
+## 9. How is WebSift deployed, and why not put everything on Vercel?
 **Answer:** The Vite frontend builds to static assets on Vercel (`https://scrape-code-ebon.vercel.app/`), reading `VITE_API_BASE_URL` at build time. The FastAPI backend runs in Docker on Render Free (`python:3.12-slim-bookworm`, non-root `appuser`, `libatomic1` installed before Playwright, `--workers 1 --proxy-headers`, `/health` check) because Playwright Chromium OS dependencies and persistent SQLite (in non-demo mode) do not fit Vercel's serverless function model. Strict CORS connects only the Vercel origin with `allow_credentials=False`.
 
 ## 10. What are the honest limitations and next improvements?

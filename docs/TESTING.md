@@ -1,14 +1,14 @@
-# ScrapeFlow Testing Guide
+# WebSift Testing Guide
 
-ScrapeFlow uses deterministic, offline-safe tests across both backend and frontend layers so routine verification never depends on third-party websites.
+WebSift uses deterministic, offline-safe tests across both backend and frontend layers so routine verification never depends on third-party websites.
 
 ## Latest Verified Results
 
 | Suite | Command | Result |
 | :--- | :--- | :--- |
-| **Backend `pytest`** | `cd backend && source .venv/bin/activate && python -m pytest -q` | **`150 passed, 8 warnings in 3.41s`** |
-| **Frontend Build** | `npm run build` | **`✓ built in 2.10s`** (`7659 modules transformed`) |
-| **Playwright E2E** | `npm run test:e2e` | **`16 passed (10.7s)`** |
+| **Backend `pytest`** | `cd backend && source .venv/bin/activate && python -m pytest -q` | **`150 passed, 8 warnings in 3.33s`** |
+| **Frontend Build** | `npm run build` | **`✓ built in 2.23s`** (`7659 modules transformed`) |
+| **Playwright E2E** | `npm run test:e2e` | **`17 passed (10.7s)`** |
 
 > **Known benign warnings (`pytest`):**
 > - `DeprecationWarning` from `slowapi/extension.py:720` (`asyncio.iscoroutinefunction` deprecated in Python 3.14+).
@@ -43,7 +43,7 @@ python -m pytest tests/test_production_hardening.py -v
 
 The spec aborts external `fonts.googleapis.com` / `fonts.gstatic.com` requests and syncs page reloads against `/api/v1/history` responses so runs stay fast and deterministic.
 
-### Covered Scenarios (`tests/e2e/scrapeflow.spec.js` — 16 tests)
+### Covered Scenarios (`tests/e2e/websift.spec.js` — 17 tests)
 
 1. Successful scraping and rendering of extracted items
 2. Invalid URL validation without hitting backend
@@ -61,6 +61,7 @@ The spec aborts external `fonts.googleapis.com` / `fonts.gstatic.com` requests a
 14. Export failure handling (`500` error banner + recovery on subsequent export)
 15. Mobile collapsed-sidebar toggle (`390 × 844` accessibility and usability)
 16. Public Demo Mode (`403` on `/api/v1/history**`, `PUBLIC DEMO • BROWSER ONLY` banner, browser-local history clear)
+17. History sidebar displays readable website titles, clean domains, and safe fallbacks (`www.` stripping, subdomain preservation, legacy entries, long-title truncation)
 
 ## 3. Production Build Verification
 

@@ -1,6 +1,6 @@
-# ScrapeFlow Screenshots
+# WebSift Screenshots
 
-These screenshots are genuine captures of the running ScrapeFlow React + FastAPI application taken at `1440 × 900` via headless Playwright Chromium against the isolated local fixture backend (`tests/e2e/e2e_backend.py`) so no third-party site data or secrets are included.
+These screenshots are genuine captures of the running WebSift React + FastAPI application taken at `1440 × 900` via headless Playwright Chromium against the isolated local fixture backend (`tests/e2e/e2e_backend.py`) so no third-party site data or secrets are included.
 
 | File | Description |
 | :--- | :--- |
