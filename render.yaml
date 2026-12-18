@@ -7,7 +7,7 @@ services:
     healthCheckPath: /health
     envVars:
       - key: CORS_ORIGINS
-        value: https://scrape-code-ebon.vercel.app
+        value: https://websift-app.vercel.app
       - key: PUBLIC_DEMO_MODE
         value: "true"
       # Keep false unless running on >=1 GB RAM with egress filtering blocking private/metadata IPs.

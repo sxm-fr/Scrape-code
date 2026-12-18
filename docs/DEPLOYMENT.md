@@ -2,7 +2,7 @@
 
 WebSift uses a split hosting setup that stays completely free (**₹0/month**):
 
-- **Frontend**: **Vercel** (static Vite SPA build) — live at https://scrape-code-ebon.vercel.app/
+- **Frontend**: **Vercel** (static Vite SPA build) — live at https://websift-app.vercel.app/
 - **Backend**: **Render Free** (Docker web service running FastAPI + single-worker Uvicorn)
 
 > **Why not deploy the FastAPI backend on Vercel Serverless?**  
@@ -10,7 +10,7 @@ WebSift uses a split hosting setup that stays completely free (**₹0/month**):
 
 ## 1. Frontend Deployment (Vercel)
 
-Configured from the repository root (`sxm-fr/Scrape-code`, branch `main`):
+Configured from the repository root (`sxm-fr/WebSift`, branch `main`):
 
 | Setting | Value |
 | :--- | :--- |
@@ -59,7 +59,7 @@ The repository includes [`render.yaml`](../render.yaml), [`backend/Dockerfile`](
 
 | Variable | Public Demo Value (`render.yaml`) | Local Default | Purpose |
 | :--- | :--- | :--- | :--- |
-| `CORS_ORIGINS` | `https://scrape-code-ebon.vercel.app` | `http://localhost:3000,http://127.0.0.1:3000` | Comma-separated explicit allowed origins (no `*` wildcards) |
+| `CORS_ORIGINS` | `https://websift-app.vercel.app` | `http://localhost:3000,http://127.0.0.1:3000` | Comma-separated explicit allowed origins (no `*` wildcards) |
 | `PUBLIC_DEMO_MODE` | `"true"` | `false` | Disables shared server-side history reads, writes, and deletes (`403`) |
 | `ENABLE_DYNAMIC_RENDERING` | `"false"` | `true` | Kill switch for Playwright rendering (`503` when disabled) |
 | `HISTORY_DB_PATH` | `/tmp/scrape_history.db` | `backend/scrape_history.db` | SQLite path (ephemeral on Render Free `/tmp`; mount a persistent disk only in non-demo deployments) |
@@ -77,7 +77,7 @@ The repository includes [`render.yaml`](../render.yaml), [`backend/Dockerfile`](
 ## 4. Post-Deployment Verification Checklist
 
 1. `GET https://<your-render-service>.onrender.com/health` returns HTTP `200` with `"status": "healthy"`.
-2. Opening `https://scrape-code-ebon.vercel.app/` displays `PUBLIC DEMO • BROWSER ONLY` in the History sidebar with zero console errors.
+2. Opening `https://websift-app.vercel.app/` displays `PUBLIC DEMO • BROWSER ONLY` in the History sidebar with zero console errors.
 3. Scraping `https://books.toscrape.com/` succeeds and renders extracted results.
 4. Exporting JSON and CSV downloads valid files.
 5. Submitting `http://127.0.0.1/` is blocked cleanly with the SSRF error message.

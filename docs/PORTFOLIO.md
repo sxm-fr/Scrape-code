@@ -7,8 +7,8 @@ All statements below are strictly verified against the repository and deployment
 ## Portfolio Project Description
 
 **Project Name:** WebSift  
-**Live Demo:** https://scrape-code-ebon.vercel.app/  
-**GitHub Repository:** https://github.com/sxm-fr/Scrape-code  
+**Live Demo:** https://websift-app.vercel.app/  
+**GitHub Repository:** https://github.com/sxm-fr/WebSift  
 
 **Short Summary:**  
 WebSift is a full-stack, SSRF-hardened web scraping application that turns any public URL into structured JSON or Excel-ready CSV through an interactive dark-mode interface. Users can run zero-config metadata/link extraction or define custom CSS selectors, `@attr` extractions, and multi-page pagination—with explicit warnings, resource limits, and browser-local privacy in public demo mode.
@@ -32,7 +32,7 @@ React 19, Vite 6, Tailwind CSS 3, JavaScript, FastAPI, Python, HTTPX, BeautifulS
 ## Resume Project Entry
 
 **WebSift | React, FastAPI, Python, Playwright, SQLite**  
-[Live Demo](https://scrape-code-ebon.vercel.app/) | [GitHub](https://github.com/sxm-fr/Scrape-code)
+[Live Demo](https://websift-app.vercel.app/) | [GitHub](https://github.com/sxm-fr/WebSift)
 
 - Engineered a full-stack web scraping platform with a React 19/Vite frontend on Vercel and a Dockerized FastAPI backend on Render, supporting CSS-selector item extraction, `@attr` parsing, multi-page pagination, and UTF-8 JSON/CSV exports.
 - Hardened against SSRF and DNS rebinding by validating all DNS records (including IPv4-mapped IPv6 and NAT64 `64:ff9b::/96` ranges), pinning static HTTPX TCP connections to validated public IPs, manually validating redirects (max 3 hops), and enforcing explicit per-page/scrape-wide resource caps and a 256 KB ASGI body limit.

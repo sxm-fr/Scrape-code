@@ -13,6 +13,6 @@ These screenshots are genuine captures of the running WebSift React + FastAPI ap
 
 If you want to showcase the live production deployment and downloaded export files as well:
 
-1. **Live `books.toscrape.com` run** on `https://scrape-code-ebon.vercel.app/` (showing real live extracted books in `PUBLIC DEMO • BROWSER ONLY` mode).
+1. **Live `books.toscrape.com` run** on `https://websift-app.vercel.app/` (showing real live extracted books in `PUBLIC DEMO • BROWSER ONLY` mode).
 2. **Downloaded CSV export** opened in Excel, Numbers, or VS Code (showing UTF-8 BOM handling and clean columns).
 3. **Downloaded JSON export** previewed in an editor (showing Unicode preservation such as `£` prices and indentation).

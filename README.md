@@ -2,15 +2,15 @@
 
 **Full-stack, SSRF-hardened web scraping platform** that turns public URLs into structured JSON or Excel-ready CSV through an interactive dark-mode interface.
 
-[![Live Demo](https://img.shields.io/badge/Live%20Demo-Vercel-000000?style=flat&logo=vercel&logoColor=white)](https://scrape-code-ebon.vercel.app/)
-[![Backend](https://img.shields.io/badge/API-FastAPI-009688?style=flat&logo=fastapi&logoColor=white)](https://github.com/sxm-fr/Scrape-code)
-[![Frontend](https://img.shields.io/badge/Frontend-React%2019%20%2B%20Vite%206-61DAFB?style=flat&logo=react&logoColor=black)](https://github.com/sxm-fr/Scrape-code)
-[![Backend Container](https://img.shields.io/badge/Deploy-Docker%20%2B%20Render-2496ED?style=flat&logo=docker&logoColor=white)](https://github.com/sxm-fr/Scrape-code)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Vercel-000000?style=flat&logo=vercel&logoColor=white)](https://websift-app.vercel.app/)
+[![Backend](https://img.shields.io/badge/API-FastAPI-009688?style=flat&logo=fastapi&logoColor=white)](https://github.com/sxm-fr/WebSift)
+[![Frontend](https://img.shields.io/badge/Frontend-React%2019%20%2B%20Vite%206-61DAFB?style=flat&logo=react&logoColor=black)](https://github.com/sxm-fr/WebSift)
+[![Backend Container](https://img.shields.io/badge/Deploy-Docker%20%2B%20Render-2496ED?style=flat&logo=docker&logoColor=white)](https://github.com/sxm-fr/WebSift)
 [![Tests](https://img.shields.io/badge/Tests-150%20pytest%20%7C%2017%20E2E-16a34a?style=flat)](docs/TESTING.md)
 
-**Live Demo:** https://scrape-code-ebon.vercel.app/ · **Repository:** https://github.com/sxm-fr/Scrape-code
+**Live Demo:** https://websift-app.vercel.app/ · **Repository:** https://github.com/sxm-fr/WebSift
 
-*(Previously referred to as **ScrapeFlow** / **ScrapeCode**; live deployment and repository URLs remain on `scrape-code` until renamed.)*
+*(Previously referred to as **ScrapeFlow** / **ScrapeCode**.)*
 
 ---
 
@@ -29,7 +29,7 @@ Built as an internship-ready full-stack engineering portfolio project emphasizin
 
 ## Live Demo
 
-Visit **https://scrape-code-ebon.vercel.app/**
+Visit **https://websift-app.vercel.app/**
 
 Manual live verification confirmed working in production:
 - Scraping `https://books.toscrape.com/`
@@ -132,8 +132,8 @@ Verified directly against [`package.json`](package.json), [`backend/requirements
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/sxm-fr/Scrape-code.git
-cd Scrape-code
+git clone https://github.com/sxm-fr/WebSift.git
+cd WebSift
 ```
 
 ### 2. Backend setup (FastAPI)
@@ -225,7 +225,7 @@ Full inventory in [`docs/TESTING.md`](docs/TESTING.md).
 Hosted at **₹0/month** using Vercel (frontend) + Render Free Docker (backend):
 
 - **Frontend (Vercel)**: Framework `Vite`, Build Command `npm run build`, Output Directory `dist`, Public Config env var `VITE_API_BASE_URL=https://<your-render-service>.onrender.com/api/v1`. Redeploy after changing `VITE_API_BASE_URL`.
-- **Backend (Render Free Docker)**: Built from [`backend/Dockerfile`](backend/Dockerfile) via [`render.yaml`](render.yaml) (`libatomic1` installed before Playwright Chromium, non-root `appuser`, `--workers 1 --proxy-headers`, `/health` check, `CORS_ORIGINS=https://scrape-code-ebon.vercel.app`, `PUBLIC_DEMO_MODE="true"`, `ENABLE_DYNAMIC_RENDERING="false"`, `HISTORY_DB_PATH=/tmp/scrape_history.db`).
+- **Backend (Render Free Docker)**: Built from [`backend/Dockerfile`](backend/Dockerfile) via [`render.yaml`](render.yaml) (`libatomic1` installed before Playwright Chromium, non-root `appuser`, `--workers 1 --proxy-headers`, `/health` check, `CORS_ORIGINS=https://websift-app.vercel.app`, `PUBLIC_DEMO_MODE="true"`, `ENABLE_DYNAMIC_RENDERING="false"`, `HISTORY_DB_PATH=/tmp/scrape_history.db`).
 
 See [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) for the complete deployment walkthrough and checklist.
 
