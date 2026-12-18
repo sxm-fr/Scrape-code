@@ -1,6 +1,6 @@
 'use client';
 
-import { isValidElement, useLayoutEffect, useRef, useState } from 'react';
+import { isValidElement, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
   CursorPointer01Icon,
@@ -66,6 +66,12 @@ export default function BranchedMenu({
     const first = items.find((it, i) => it.children && toSet(defaultOpen).has(i));
     return first?.children?.[0]?.value ?? '';
   });
+
+  useEffect(() => {
+    if (defaultActive !== undefined) {
+      setActive(defaultActive);
+    }
+  }, [defaultActive]);
   const navRef = useRef(null);
   const heads = useRef([]);
   const markerRef = useRef(null);
@@ -207,29 +213,38 @@ export default function BranchedMenu({
                       ))}
                     </svg>
                     {kids.map(kid => (
-                      <button
+                      <div
                         key={kid.value}
-                        type="button"
-                        className="branched-menu__item"
+                        className="branched-menu__row"
                         style={{ height: itemHeight(kid) }}
-                        title={kid.title}
-                        aria-current={kid.value === active ? 'true' : undefined}
                         data-active={kid.value === active ? '' : undefined}
-                        tabIndex={isOpen ? 0 : -1}
-                        onClick={() => select(kid.value, kid)}
+                        data-menu-open={kid.menuOpen ? '' : undefined}
                       >
-                        {kid.icon ? (
-                          <span className="branched-menu__icon" aria-hidden="true">
-                            {renderIcon(kid.icon)}
-                          </span>
-                        ) : null}
-                        <span className="branched-menu__text">
-                          <span className="branched-menu__label">{kid.label}</span>
-                          {kid.subtitle ? (
-                            <span className="branched-menu__subtitle">{kid.subtitle}</span>
+                        <button
+                          type="button"
+                          className="branched-menu__item"
+                          title={kid.title}
+                          aria-current={kid.value === active ? 'true' : undefined}
+                          data-active={kid.value === active ? '' : undefined}
+                          tabIndex={isOpen ? 0 : -1}
+                          onClick={() => select(kid.value, kid)}
+                        >
+                          {kid.icon ? (
+                            <span className="branched-menu__icon" aria-hidden="true">
+                              {renderIcon(kid.icon)}
+                            </span>
                           ) : null}
-                        </span>
-                      </button>
+                          <span className="branched-menu__text">
+                            <span className="branched-menu__label">{kid.label}</span>
+                            {kid.subtitle ? (
+                              <span className="branched-menu__subtitle">{kid.subtitle}</span>
+                            ) : null}
+                          </span>
+                        </button>
+                        {kid.trailing ? (
+                          <div className="branched-menu__trailing">{kid.trailing}</div>
+                        ) : null}
+                      </div>
                     ))}
                   </div>
                 </div>

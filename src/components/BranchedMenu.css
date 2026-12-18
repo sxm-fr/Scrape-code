@@ -140,14 +140,24 @@
   transition: stroke-dashoffset var(--bm-draw) var(--bm-ease-out);
 }
 
+.branched-menu__row {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  box-sizing: border-box;
+  padding-left: var(--bm-indent);
+  gap: 2px;
+}
+
 .branched-menu__item {
   display: flex;
   align-items: center;
   gap: 8px;
-  width: 100%;
-  height: var(--bm-row);
+  flex: 1;
+  min-width: 0;
+  height: 100%;
   margin: 0;
-  padding: 0 0 0 var(--bm-indent);
+  padding: 0;
   border: 0;
   background: none;
   color: var(--bm-muted);
@@ -161,7 +171,7 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .branched-menu__item:hover {
+  .branched-menu__row:hover .branched-menu__item {
     color: var(--bm-ink);
   }
 }
@@ -169,6 +179,25 @@
 .branched-menu__item[data-active] {
   color: var(--bm-accent);
   font-weight: 500;
+}
+
+.branched-menu__trailing {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  transition: opacity 150ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .branched-menu__trailing {
+    opacity: 0;
+  }
+
+  .branched-menu__row:hover .branched-menu__trailing,
+  .branched-menu__row:focus-within .branched-menu__trailing,
+  .branched-menu__row[data-menu-open] .branched-menu__trailing {
+    opacity: 1;
+  }
 }
 
 .branched-menu__icon {

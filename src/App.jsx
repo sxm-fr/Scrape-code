@@ -7,6 +7,7 @@ import PromptFeed from './components/PromptFeed';
 import {
   ApiError,
   clearBackendHistory,
+  deleteHistoryItem,
   downloadExport,
   extractUrl,
   fetchHistory,
@@ -15,13 +16,30 @@ import {
 
 const STORAGE_KEY = 'prompt-terminal-history-v1';
 
+function normalizeMessage(entry) {
+  if (!entry || typeof entry !== 'object') return null;
+  const id = typeof entry.id === 'string' && entry.id.trim() ? entry.id : null;
+  if (!id) return null;
+  return {
+    ...entry,
+    id,
+    customTitle:
+      typeof entry.customTitle === 'string' && entry.customTitle.trim()
+        ? entry.customTitle.trim().slice(0, 80)
+        : null,
+    isPinned: Boolean(entry.isPinned),
+    updatedAt: typeof entry.updatedAt === 'string' ? entry.updatedAt : null,
+    isStreaming: false,
+  };
+}
+
 function loadInitialMessages() {
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
     if (!saved) return [];
     const parsed = JSON.parse(saved);
     if (!Array.isArray(parsed)) return [];
-    return parsed.map((m) => ({ ...m, isStreaming: false }));
+    return parsed.map(normalizeMessage).filter(Boolean);
   } catch {
     return [];
   }
@@ -34,6 +52,9 @@ function mapHistorySummaryToMessage(entry) {
     prompt: entry.url,
     url: entry.url,
     title: entry.title || null,
+    customTitle: null,
+    isPinned: false,
+    updatedAt: entry.created_at || new Date().toISOString(),
     renderJs: Boolean(entry.render_js),
     timestamp: new Date(entry.created_at).toLocaleTimeString(),
     isStreaming: false,
@@ -45,7 +66,7 @@ function mapHistorySummaryToMessage(entry) {
 
 export default function App() {
   const [messages, setMessages] = useState(loadInitialMessages);
-  const [activeMessageId, setActiveMessageId] = useState(() => loadInitialMessages()[0]?.id ?? '');
+  const [activeMessageId, setActiveMessageId] = useState(() => messages[0]?.id ?? '');
   const [historyOpen, setHistoryOpen] = useState(() =>
     typeof window !== 'undefined' ? window.innerWidth >= 1024 : true
   );
@@ -95,6 +116,9 @@ export default function App() {
     const pendingMsg = {
       id: newMsgId,
       ...payload,
+      customTitle: null,
+      isPinned: false,
+      updatedAt: new Date().toISOString(),
       isStreaming: true,
       isError: false,
       errorMessage: '',
@@ -197,6 +221,58 @@ export default function App() {
     }, 250);
   };
 
+  const handleRenameMessage = (msgId, rawTitle) => {
+    const cleaned = typeof rawTitle === 'string' ? rawTitle.trim().slice(0, 80) : '';
+    if (!cleaned) return false;
+    setMessages((prev) =>
+      prev.map((msg) =>
+        msg.id === msgId
+          ? {
+              ...msg,
+              customTitle: cleaned,
+              updatedAt: new Date().toISOString(),
+            }
+          : msg
+      )
+    );
+    return true;
+  };
+
+  const handleTogglePinMessage = (msgId) => {
+    setMessages((prev) =>
+      prev.map((msg) =>
+        msg.id === msgId
+          ? {
+              ...msg,
+              isPinned: !msg.isPinned,
+            }
+          : msg
+      )
+    );
+  };
+
+  const handleDeleteMessage = async (msgId) => {
+    const target = messages.find((m) => m.id === msgId);
+    if (!target) return;
+
+    if (!sharedHistoryDisabled && target.historyId) {
+      try {
+        await deleteHistoryItem(target.historyId);
+      } catch (err) {
+        if (err instanceof ApiError && err.status === 403) {
+          setSharedHistoryDisabled(true);
+        }
+        // Proceed with local deletion even if backend is offline or in public demo mode
+      }
+    }
+
+    const remaining = messages.filter((m) => m.id !== msgId);
+    setMessages(remaining);
+    if (activeMessageId === msgId) {
+      setActiveMessageId(remaining[0]?.id ?? '');
+    }
+  };
+
   const handleClearHistory = async () => {
     if (!sharedHistoryDisabled) {
       try {
@@ -260,6 +336,9 @@ export default function App() {
         messages={messages}
         activeMessageId={activeMessageId}
         onSelectMessage={handleSelectHistory}
+        onRenameMessage={handleRenameMessage}
+        onTogglePinMessage={handleTogglePinMessage}
+        onDeleteMessage={handleDeleteMessage}
         onNewPrompt={handleNewPrompt}
         onClearHistory={handleClearHistory}
         sharedHistoryDisabled={sharedHistoryDisabled}

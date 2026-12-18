@@ -80,6 +80,14 @@ export async function fetchHistoryItem(entryId) {
   return response.json();
 }
 
+export async function deleteHistoryItem(entryId) {
+  const response = await fetch(`${API_BASE}/history/${entryId}`, { method: 'DELETE' });
+  if (!response.ok) {
+    throw new ApiError(await parseErrorDetail(response), response.status);
+  }
+  return response.json();
+}
+
 export async function clearBackendHistory() {
   const response = await fetch(`${API_BASE}/history`, { method: 'DELETE' });
   if (!response.ok) {
