@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: scrapeflow-api
+    name: websift-api
     runtime: docker
     dockerfilePath: ./backend/Dockerfile
     dockerContext: ./backend

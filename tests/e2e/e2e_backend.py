@@ -13,7 +13,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 BACKEND_DIR = REPO_ROOT / "backend"
 sys.path.insert(0, str(BACKEND_DIR))
 
-TMP_DB_DIR = tempfile.TemporaryDirectory(prefix="scrapeflow-e2e-")
+TMP_DB_DIR = tempfile.TemporaryDirectory(prefix="websift-e2e-")
 os.environ["HISTORY_DB_PATH"] = str(Path(TMP_DB_DIR.name) / "e2e_history.db")
 os.environ["CORS_ORIGINS"] = "http://127.0.0.1:3001,http://localhost:3001"
 
