@@ -304,20 +304,6 @@ export default function App() {
           />
         </section>
       </main>
-
-      {/* Footer */}
-      <footer className={`relative z-10 border-t border-zinc-900 bg-[#08080a]/90 py-6 px-4 text-center text-xs font-mono text-zinc-500 transition-[padding] duration-300 ease-out ${historyOpen ? 'lg:pl-72' : ''}`}>
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <span>TERMINAL V2.4.0</span>
-            <span>•</span>
-            <span>PHOTON KNOT ACTIVE</span>
-          </div>
-          <div className="flex items-center gap-4">
-            <span className="text-zinc-400">Move pointer or click backdrop to interact</span>
-          </div>
-        </div>
-      </footer>
     </div>
   );
 }

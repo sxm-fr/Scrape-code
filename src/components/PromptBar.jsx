@@ -153,11 +153,7 @@ export default function PromptBar({ onSubmit, isLoading }) {
           className="relative rounded-2xl bg-[#121217]/95 backdrop-blur-xl border border-zinc-800/90 shadow-2xl transition-all duration-300 focus-within:border-zinc-600 focus-within:shadow-[0_0_35px_rgba(255,255,255,0.06)] corner-brackets"
         >
           {/* Top Controls Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-3 pb-2 border-b border-zinc-800/50">
-            <span className="text-[11px] font-mono uppercase tracking-wider text-zinc-500">
-              HTTP / HTTPS Target
-            </span>
-
+          <div className="flex flex-wrap items-center justify-end gap-2 px-4 pt-3 pb-2 border-b border-zinc-800/50">
             {/* URL Scraping Mode Toggles */}
             <div className="flex items-center gap-1.5">
               <button
