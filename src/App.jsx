@@ -272,7 +272,7 @@ export default function App() {
           {/* Hero Section */}
           <div className="flex-1 flex items-center justify-center text-center pb-6">
             <h1 className="text-3xl sm:text-5xl font-bold tracking-tight text-white font-sans">
-              Drop &amp; <span className="text-transparent bg-clip-text bg-gradient-to-r from-zinc-100 via-zinc-400 to-zinc-600">Scrape</span>
+              Browse less. <span className="text-transparent bg-clip-text bg-gradient-to-r from-zinc-100 via-zinc-400 to-zinc-600">Extract more</span>
             </h1>
           </div>
 

@@ -22,7 +22,7 @@ async function openFreshApp(page, request) {
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   await page.evaluate(() => localStorage.clear());
   await reloadWithHistorySync(page);
-  await expect(page.locator('h1')).toContainText('Drop & Scrape');
+  await expect(page.locator('h1')).toContainText('Browse less. Extract more');
 }
 
 async function fillSelectors(page, { itemSelector, fields = [], nextPageSelector = '', maxPages = 1 }) {
@@ -155,7 +155,7 @@ test('5. Backend unavailable / network failure displays clean error', async ({ p
   await page.getByRole('button', { name: 'Fetch' }).click();
 
   await expect(page.locator('#session-feed').locator('.bg-red-950\\/30')).toBeVisible();
-  await expect(page.locator('h1')).toContainText('Drop & Scrape');
+  await expect(page.locator('h1')).toContainText('Browse less. Extract more');
   expect(pageErrors).toEqual([]);
 });
 
@@ -294,7 +294,7 @@ test('12. SSRF rejection displays error cleanly without uncaught JS errors', asy
   await expect(
     page.getByText('Access to private or reserved network addresses is blocked.')
   ).toBeVisible();
-  await expect(page.locator('h1')).toContainText('Drop & Scrape');
+  await expect(page.locator('h1')).toContainText('Browse less. Extract more');
   expect(pageErrors).toEqual([]);
 });
 
