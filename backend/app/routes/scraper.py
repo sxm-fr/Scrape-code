@@ -23,6 +23,28 @@ router = APIRouter(
 )
 
 
+def _format_http_status_error(error: httpx.HTTPStatusError) -> str:
+    """Map upstream HTTP errors to clear, user-friendly messages without tracebacks."""
+    status = error.response.status_code if error.response is not None else None
+    if status == 403:
+        return (
+            "The website denied this request (HTTP 403 Forbidden). "
+            "It may restrict automated access or require a different access method."
+        )
+    if status == 429:
+        return (
+            "The website is temporarily limiting requests (HTTP 429 Too Many Requests). "
+            "Please wait before trying again."
+        )
+    if status == 503:
+        return "The website is temporarily unavailable (HTTP 503 Service Unavailable)."
+    if status is not None and 300 <= status < 400:
+        return f"Website request failed: {error}"
+    if status is not None:
+        return f"The website returned an HTTP error (HTTP {status})."
+    return "Website request failed."
+
+
 @router.post(
     "/extract",
     response_model=ScrapeResponse,
@@ -84,6 +106,11 @@ async def extract_data(request: Request, scrape_request: ScrapeRequest):
         raise HTTPException(status_code=501, detail=str(error)) from error
     except (httpx.TimeoutException, TimeoutError) as error:
         raise HTTPException(status_code=504, detail="Target website timed out.") from error
+    except httpx.HTTPStatusError as error:
+        raise HTTPException(
+            status_code=502,
+            detail=_format_http_status_error(error),
+        ) from error
     except httpx.HTTPError as error:
         raise HTTPException(
             status_code=502,
