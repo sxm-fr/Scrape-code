@@ -142,3 +142,65 @@ def test_error_mapping_and_history_not_saved_on_failure(
     assert response.status_code == expected_status
     assert detail_fragment.lower() in response.json()["detail"].lower()
     save_mock.assert_not_called()
+
+
+def _make_http_status_error(status_code: int, url: str = "https://en.wikipedia.org/wiki/Main_Page"):
+    request = httpx.Request("GET", url)
+    response = httpx.Response(status_code, request=request)
+    return httpx.HTTPStatusError(
+        f"Client error '{status_code}' for url '{url}'",
+        request=request,
+        response=response,
+    )
+
+
+@pytest.mark.parametrize(
+    ("upstream_status", "expected_fragments"),
+    [
+        (403, ("403", "denied this request", "restrict automated access")),
+        (429, ("429", "temporarily limiting requests", "wait before trying again")),
+        (503, ("503", "temporarily unavailable")),
+        (404, ("404", "http error")),
+    ],
+)
+def test_upstream_http_status_errors_return_clear_messages_without_tracebacks(
+    upstream_status: int, expected_fragments: tuple[str, ...]
+):
+    save_mock = MagicMock()
+    err = _make_http_status_error(upstream_status)
+
+    with (
+        patch("app.routes.scraper.scrape_website", new=AsyncMock(side_effect=err)),
+        patch("app.routes.scraper.history_store.save_history_entry", save_mock),
+        TestClient(app) as client,
+    ):
+        response = client.post(
+            "/api/v1/scraper/extract",
+            json={"url": "https://en.wikipedia.org/wiki/Main_Page", "render_js": False},
+        )
+
+    assert response.status_code == 502
+    detail = response.json()["detail"]
+    for fragment in expected_fragments:
+        assert fragment.lower() in detail.lower()
+    assert "traceback" not in detail.lower()
+    save_mock.assert_not_called()
+
+
+def test_redirect_missing_location_preserves_502_detail():
+    req = httpx.Request("GET", "https://example.com/")
+    res = httpx.Response(302, request=req)
+    err = httpx.HTTPStatusError("Redirect response missing Location header.", request=req, response=res)
+
+    with (
+        patch("app.routes.scraper.scrape_website", new=AsyncMock(side_effect=err)),
+        patch("app.routes.scraper.history_store.save_history_entry", MagicMock()),
+        TestClient(app) as client,
+    ):
+        response = client.post(
+            "/api/v1/scraper/extract",
+            json={"url": "https://example.com/", "render_js": False},
+        )
+
+    assert response.status_code == 502
+    assert "missing location" in response.json()["detail"].lower()

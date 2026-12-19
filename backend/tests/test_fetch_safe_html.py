@@ -170,3 +170,58 @@ def test_exact_2mb_response_is_accepted():
     html, _, status = _run_fetch(handler)
     assert status == 200
     assert len(html) == MAX_RESPONSE_BYTES
+
+
+def test_default_user_agent_is_honest_and_includes_project_url():
+    from app.core import config
+
+    assert config.USER_AGENT.startswith("WebSift/")
+    assert "https://github.com/sxm-fr/WebSift" in config.USER_AGENT
+    assert "httpx/" in config.USER_AGENT
+    for browser_token in ("Mozilla/", "Chrome/", "Safari/", "Firefox/"):
+        assert browser_token not in config.USER_AGENT
+
+
+def test_fetch_sends_standard_headers_and_respects_config_override(monkeypatch):
+    from app.core import config
+
+    seen_headers: dict[str, str] = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen_headers.update(dict(request.headers))
+        return httpx.Response(
+            200,
+            headers={"Content-Type": "text/html; charset=utf-8"},
+            text="<html><head><title>Wikipedia</title></head><body><h1>Main</h1></body></html>",
+        )
+
+    custom_ua = "WebSift/1.2.0 (https://github.com/sxm-fr/WebSift) custom-test/1.0"
+    monkeypatch.setattr(config, "USER_AGENT", custom_ua)
+    monkeypatch.setattr(config, "ACCEPT_LANGUAGE", "en-GB,en;q=0.8")
+
+    html, final_url, status = _run_fetch(handler, url="https://en.wikipedia.org/wiki/Main_Page")
+    assert status == 200
+    assert final_url == "https://en.wikipedia.org/wiki/Main_Page"
+    assert "Wikipedia" in html
+    assert seen_headers["user-agent"] == custom_ua
+    assert "text/html" in seen_headers["accept"]
+    assert seen_headers["accept-language"] == "en-GB,en;q=0.8"
+
+
+def test_persistent_403_is_not_retried():
+    attempts = 0
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        nonlocal attempts
+        attempts += 1
+        return httpx.Response(
+            403,
+            headers={"Content-Type": "text/html"},
+            text="Forbidden",
+        )
+
+    with pytest.raises(httpx.HTTPStatusError) as exc_info:
+        _run_fetch(handler, url="https://en.wikipedia.org/wiki/Main_Page")
+
+    assert exc_info.value.response.status_code == 403
+    assert attempts == 1
