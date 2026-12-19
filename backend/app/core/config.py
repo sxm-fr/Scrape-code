@@ -2,6 +2,7 @@
 
 import ipaddress
 import os
+from importlib.metadata import PackageNotFoundError, version as pkg_version
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -95,7 +96,19 @@ HISTORY_DB_PATH = Path(
 )
 MAX_HISTORY_ENTRIES = _parse_int_env("MAX_HISTORY_ENTRIES", default=100, minimum=1)
 
-USER_AGENT = "WebSift/1.0 (+respects-robots-txt)"
+def _detect_httpx_version() -> str:
+    try:
+        return pkg_version("httpx")
+    except PackageNotFoundError:
+        return "unknown"
+
+
+PROJECT_URL = "https://github.com/sxm-fr/WebSift"
+_DEFAULT_USER_AGENT = (
+    f"WebSift/{APP_VERSION} ({PROJECT_URL}) httpx/{_detect_httpx_version()}"
+)
+USER_AGENT = os.getenv("SCRAPER_USER_AGENT", "").strip() or _DEFAULT_USER_AGENT
+ACCEPT_LANGUAGE = os.getenv("SCRAPER_ACCEPT_LANGUAGE", "").strip() or "en-US,en;q=0.9"
 REQUEST_TIMEOUT_SECONDS = 15.0
 PLAYWRIGHT_TIMEOUT_MS = 20_000
 MAX_RESPONSE_BYTES = 2 * 1024 * 1024  # 2 MB cap per page

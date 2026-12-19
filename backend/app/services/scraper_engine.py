@@ -9,6 +9,7 @@ import httpx
 from bs4 import BeautifulSoup
 from httpcore._backends.auto import AutoBackend
 
+from app.core import config
 from app.core.config import (
     ALLOWED_CONTENT_TYPES,
     MAX_PAGINATION_PAGES,
@@ -20,7 +21,6 @@ from app.core.config import (
     MAX_TOTAL_ITEMS,
     MAX_TOTAL_LINKS,
     REQUEST_TIMEOUT_SECONDS,
-    USER_AGENT,
 )
 from app.core.exceptions import ResponseTooLargeError, UnsupportedContentTypeError
 from app.services.dynamic_renderer import open_browser_session
@@ -83,13 +83,19 @@ class _SSRFSafeAsyncTransport(httpx.AsyncHTTPTransport):
         self._pool._network_backend = _SSRFSafeNetworkBackend()
 
 
+def build_request_headers() -> dict[str, str]:
+    """Build honest, standards-compliant HTTP headers for static requests."""
+    return {
+        "User-Agent": config.USER_AGENT,
+        "Accept": "text/html,application/xhtml+xml;q=0.9,*/*;q=0.8",
+        "Accept-Language": config.ACCEPT_LANGUAGE,
+    }
+
+
 async def _fetch_safe_html(client: httpx.AsyncClient, initial_url: str) -> tuple[str, str, int]:
     """Fetch a URL with SSRF-checked manual redirect handling and size/type guards."""
     current_url = initial_url
-    headers = {
-        "User-Agent": USER_AGENT,
-        "Accept": "text/html,application/xhtml+xml;q=0.9,*/*;q=0.1",
-    }
+    headers = build_request_headers()
 
     for hop in range(MAX_REDIRECTS + 1):
         safe_url = validate_public_url(current_url)
